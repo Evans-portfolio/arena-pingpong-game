@@ -1,0 +1,217 @@
+/**
+ * Session State Manager
+ * Manages overall session state: waiting / running / paused / ended
+ */
+
+const { SessionState } = require('../../shared/enums');
+const websocketManager = require('../network/websocketManager');
+const playerManager = require('./playerManager');
+const modeManager = require('./modeManager');
+const MessageType = require('../network/messageTypes');
+
+class SessionStateManager {
+  constructor() {
+    this.state = SessionState.WAITING;
+    this.gameState = null; // Will be injected
+    this.lobbyManager = null; // Will be injected
+    this.gameStartTime = null;
+    this.pauseTime = null;
+  }
+
+  /**
+   * Initialize with dependencies
+   */
+  initialize(dependencies) {
+    this.gameState = dependencies.gameState;
+    this.lobbyManager = dependencies.lobbyManager;
+    console.log('[SessionState] Initialized');
+  }
+
+  /**
+   * Start the game
+   */
+  startGame() {
+    if (this.state === SessionState.RUNNING) {
+      console.warn('[SessionState] Game already running');
+      return;
+    }
+
+    console.log('[SessionState] Starting game...');
+
+    // Assign sides to players
+    playerManager.assignSides();
+
+    // Initialize game state
+    this.gameState.initialize(
+      playerManager.getSideAssignments(),
+      modeManager.getActiveModes()
+    );
+
+    // Change state
+    this.state = SessionState.RUNNING;
+    this.gameStartTime = Date.now();
+
+    // Broadcast game started
+    const players = playerManager.getAllPlayers().map(p => ({
+      id: p.id,
+      name: p.name,
+      side: p.side
+    }));
+
+    websocketManager.broadcast(MessageType.GAME_STARTED, {
+      countdown: 3, // 3 second countdown before ball launches
+      players,
+      modes: modeManager.getSelectedModes()
+    });
+
+    // Start game loop
+    this.gameState.start();
+  }
+
+  /**
+   * Pause the game
+   */
+  pauseGame(pausedBy) {
+    if (this.state !== SessionState.RUNNING) {
+      console.warn('[SessionState] Cannot pause - game not running');
+      return;
+    }
+
+    console.log('[SessionState] Game paused by', pausedBy);
+
+    this.state = SessionState.PAUSED;
+    this.pauseTime = Date.now();
+
+    // Stop game loop
+    this.gameState.pause();
+
+    // Broadcast pause
+    websocketManager.broadcast(MessageType.GAME_PAUSED, {
+      pausedBy
+    });
+  }
+
+  /**
+   * Resume the game
+   */
+  resumeGame(resumedBy) {
+    if (this.state !== SessionState.PAUSED) {
+      console.warn('[SessionState] Cannot resume - game not paused');
+      return;
+    }
+
+    console.log('[SessionState] Game resumed by', resumedBy);
+
+    this.state = SessionState.RUNNING;
+
+    // Resume game loop
+    this.gameState.resume();
+
+    // Broadcast resume
+    websocketManager.broadcast(MessageType.GAME_RESUMED, {
+      resumedBy
+    });
+  }
+
+  /**
+   * End the game
+   */
+  endGame(winnerId) {
+    if (this.state === SessionState.ENDED || this.state === SessionState.WAITING) {
+      console.warn('[SessionState] Game not in progress');
+      return;
+    }
+
+    console.log('[SessionState] Game ended. Winner:', winnerId || 'None');
+
+    this.state = SessionState.ENDED;
+    const duration = this.gameStartTime ? (Date.now() - this.gameStartTime) / 1000 : 0;
+
+    // Stop game loop
+    this.gameState.stop();
+
+    // Get final scores
+    const finalScores = playerManager.getScores();
+
+    // Broadcast game ended
+    websocketManager.broadcast(MessageType.GAME_ENDED, {
+      winner: winnerId,
+      finalScores,
+      duration
+    });
+
+    // Reset for next game
+    setTimeout(() => {
+      this.reset();
+    }, 5000); // Wait 5 seconds before resetting
+  }
+
+  /**
+   * Reset to waiting state
+   */
+  reset() {
+    console.log('[SessionState] Resetting to lobby');
+
+    this.state = SessionState.WAITING;
+    this.gameStartTime = null;
+    this.pauseTime = null;
+
+    // Reset lobby
+    this.lobbyManager.reset();
+
+    // Reset player stats
+    playerManager.resetStats();
+  }
+
+  /**
+   * Get current state
+   */
+  getState() {
+    return this.state;
+  }
+
+  /**
+   * Check if waiting
+   */
+  isWaiting() {
+    return this.state === SessionState.WAITING;
+  }
+
+  /**
+   * Check if running
+   */
+  isRunning() {
+    return this.state === SessionState.RUNNING;
+  }
+
+  /**
+   * Check if paused
+   */
+  isPaused() {
+    return this.state === SessionState.PAUSED;
+  }
+
+  /**
+   * Check if ended
+   */
+  isEnded() {
+    return this.state === SessionState.ENDED;
+  }
+
+  /**
+   * Get game duration in seconds
+   */
+  getGameDuration() {
+    if (!this.gameStartTime) return 0;
+
+    if (this.state === SessionState.RUNNING) {
+      return (Date.now() - this.gameStartTime) / 1000;
+    } else if (this.state === SessionState.PAUSED && this.pauseTime) {
+      return (this.pauseTime - this.gameStartTime) / 1000;
+    }
+
+    return 0;
+  }
+}
+
+module.exports = new SessionStateManager();
