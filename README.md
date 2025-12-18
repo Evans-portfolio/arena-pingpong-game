@@ -198,3 +198,158 @@ Sound effects
 Performance profiling (FPS)
 ```
 ´´´
+
+---
+
+## Game Rules
+
+### 🎮 Core Gameplay
+
+**multi-player** is a battle royale variation of classic Pong in an octagonal arena.
+
+### 🏟️ Arena & Players
+- **Octagonal field** (8 sides)
+- **2-4 players**, each controls one side
+- **Player positioning:**
+  - 2 players: opposite sides (top/bottom or left/right)
+  - 3 players: evenly spaced (120° apart)
+  - 4 players: top, bottom, left, right (90° apart)
+
+### ❤️ Lives & Elimination
+- Each player starts with **5 lives**
+- **Lose 1 life** when ball passes through your zone (goal)
+- **Eliminated** when lives reach 0
+- Eliminated players' paddles removed from field → **replaced by solid wall**
+- Wall reflects ball (same as other walls)
+- **Win condition:** Last player standing (all others eliminated)
+
+### ⚡ Ball Physics
+**Starting:**
+- Spawns at arena center
+- Random angle **towards active players** (not corners)
+  - Calculates angles based on active paddle positions
+  - Adds ±10° randomization for variety
+  - Ensures ball heads towards playable zones, not corners
+- Base speed: defined in `shared/config.js` (e.g., 5 pixels/frame at 60 FPS)
+
+**Collisions:**
+1. **Paddle hit:**
+   - Reflects based on hit position (angle changes)
+   - **Speed increases by 2% per paddle hit** (walls don't increase speed)
+   - Resets "no-contact" timer
+   
+2. **Wall bounce (empty side):**
+   - Perfect reflection (angle of incidence = angle of reflection)
+   - **No speed change** (only paddle hits increase speed)
+   - Resets "no-contact" timer
+   
+3. **Corner bounce:**
+   - Diagonal reflection (angle of incidence = angle of reflection)
+   - No speed change
+   - Resets "no-contact" timer
+
+4. **Goal (player's zone):**
+   - Player loses 1 life
+   - Ball respawns at center with new random angle
+   - Speed resets to base
+
+**Auto-respawn:**
+- If ball doesn't contact ANY surface for 7 seconds → respawn at center
+- Prevents infinite stuck states
+
+### 🎯 Paddle Mechanics
+- **Size:** Fixed width defined in `shared/config.js` (~12.5% of arena width)
+- **Hitbox:** Rectangle collision area aligned to player's wall
+- **Movement range:** Restricted to assigned side (cannot cross into adjacent zones)
+- **Collision priority:** Paddle > Wall (if overlapping zones)
+
+**Movement:**
+- **Normal speed:** Base movement velocity
+- **Dash (Space bar):** 
+  - Temporary speed boost (2x normal speed)
+  - Duration: 0.5 seconds
+  - Cooldown: 2 seconds after dash ends
+  - Cannot dash while cooldown active
+  - Cooldown tracked per player in game state
+
+### 🕹️ Controls (Person 3 responsibility)
+- **Arrow Keys / WASD:** Move paddle along assigned side
+- **Space:** Dash boost (2 second cooldown)
+- Movement input handled client-side, validated server-side
+
+### ⏱️ Game Timer
+- **Counts up** from 0:00.000 (MM:SS.mmm format)
+- Starts when game begins (all players ready)
+- Tracked server-side in `utils/timer.js`
+- Synchronized to all clients every frame (60 FPS)
+- Used for:
+  - Player survival time calculation
+  - Power-up spawn intervals
+  - Dash cooldown tracking
+  - Final match statistics
+- Pauses when game is paused
+
+### 🏆 Scoring Logic
+- **Primary:** Survival-based elimination (last player standing wins)
+- **Secondary:** Point system for tiebreaker and stats
+
+**Point System:**
+- **+10 points** per successful paddle hit (deflect ball)
+- **+50 points** per power-up collected (incentivizes risk-taking)
+- **+0 points** for wall bounces (no paddle involvement)
+- Points tracked per player throughout match
+- Points accumulate until elimination
+
+**Winner determination:**
+1. **Last survivor** wins (primary condition)
+2. If multiple players eliminated simultaneously (rare edge case):
+   - Higher total points wins
+   - Equal points → higher survival time wins
+   - Still equal → random selection
+
+**End screen displays:**
+- Winner name
+- All players' survival times
+- All players' total points
+- Elimination order (1st out, 2nd out, etc.)
+
+**Implementation notes:**
+- Track `playerScore` alongside `playerLives` in game state
+- Increment score in `physicsEngine.js` on paddle collision
+- Include in final stats broadcast
+
+### ⚖️ Fairness Requirements
+- All players have **identical paddle sizes**
+- All arena positions are **symmetrical**
+- No positional advantage (corners equidistant from all players)
+- Ball spawn angles equally distributed
+- Physics deterministic (same input = same output)
+
+### 🌟 Power-ups (Bonus Feature)
+Optional collectibles with server-side spawn logic:
+
+**Spawn mechanics:**
+- Random position inside arena (not in goal zones)
+- Spawn interval: 10-15 seconds
+- Max 2 active power-ups on field
+- Collision: Ball touches power-up → activates for last paddle owner
+
+**Types:**
+1. **Speed Boost** (5s duration)
+   - Paddle movement speed +50%
+   
+2. **Enlarge Paddle** (10s duration)
+   - Paddle size +40%
+   
+3. **Shield** (one-time)
+   - Next goal doesn't remove life
+   
+4. **Slow Ball** (5s duration)
+   - Ball speed -30%
+   
+5. **Multiball** (10s duration)
+   - Spawns 2 additional balls
+   - All balls active simultaneously
+   
+6. **Extra Life** (instant)
+   - +1 life (max 5)
