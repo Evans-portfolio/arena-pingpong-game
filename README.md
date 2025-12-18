@@ -201,6 +201,8 @@ Performance profiling (FPS)
 
 ---
 
+````
+
 ## Game Rules
 
 ### 🎮 Core Gameplay
