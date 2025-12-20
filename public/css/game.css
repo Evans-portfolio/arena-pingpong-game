@@ -1,0 +1,58 @@
+:root {
+  --arena-width: 800px;
+  --arena-height: 600px;
+}
+
+body {
+  margin: 0;
+  font-family: sans-serif;
+  background: #111;
+  color: #fff;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+}
+
+#arena {
+  position: relative;
+  width: var(--arena-width);
+  height: var(--arena-height);
+  background: radial-gradient(#0a0a0a, #000);
+  overflow: hidden;
+}
+
+#ball {
+  position: absolute;
+  border-radius: 50%;
+  background: url('/assets/ball.png'), white;
+  background-size: cover;
+  will-change: transform;
+}
+
+.paddle {
+  position: absolute;
+  background: linear-gradient(#ccc, #999);
+  will-change: transform;
+}
+
+.paddle.left { left: 0; }
+.paddle.right { right: 0; }
+.paddle.top { top: 0; }
+.paddle.bottom { bottom: 0; }
+
+#hud {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+#overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 32px;
+}

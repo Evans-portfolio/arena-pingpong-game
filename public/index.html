@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>4-Player Pong</title>
+  <link rel="stylesheet" href="css/game.css" />
+</head>
+<body>
+
+<div id="lobby">
+  <h1>4-Player Pong</h1>
+  <input id="playerName" placeholder="Enter name" maxlength="20" />
+  <button id="joinBtn">Join Game</button>
+  <div id="lobbyStatus"></div>
+</div>
+
+<div id="game" hidden>
+  <div id="hud">
+    <div id="timer">0:00</div>
+    <div id="scores"></div>
+  </div>
+
+  <div id="arena">
+    <div id="ball"></div>
+
+    <div class="paddle left" data-side="left"></div>
+    <div class="paddle right" data-side="right"></div>
+    <div class="paddle top" data-side="top"></div>
+    <div class="paddle bottom" data-side="bottom"></div>
+  </div>
+
+  <div id="overlay" hidden>
+    <div id="overlayText"></div>
+  </div>
+</div>
+
+<script src="js/main.js"></script>
+</body>
+</html>
