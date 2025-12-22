@@ -8,6 +8,8 @@ const playerManager = require('../session/playerManager');
 const MessageType = require('../network/messageTypes');
 const { PlayerSide, InputAction } = require('../../shared/enums');
 const config = require('../../shared/config');
+const physicsEngine = require('./physicsEngine');
+const rulesEngine = require('./rulesEngine');
 const Timer = require('../utils/timer');
 
 class GameState {
@@ -39,13 +41,20 @@ class GameState {
       velocityX: 0,
       velocityY: 0,
       size: this.getBallSize(),
-      speed: config.BALL_INITIAL_SPEED
+      speed: config.BALL_INITIAL_SPEED,
+      lastContactTime: Date.now()
     };
 
     // Initialize paddles for each side
     this.paddles.clear();
     for (const [side, playerId] of sideAssignments.entries()) {
       this.paddles.set(side, this.createPaddle(side));
+    }
+
+    // Initialize all players
+    const players = playerManager.getAllPlayers();
+    for (const player of players) {
+      rulesEngine.initializePlayer(player);
     }
 
     // Clear inputs
@@ -182,32 +191,73 @@ class GameState {
   }
 
   /**
-   * Update game state (physics will be handled by Person 2)
+   * Update game state with physics and rules
    */
   update() {
-    // Update paddle positions based on input
-    this.updatePaddles();
+    const currentTime = Date.now();
+    const deltaTime = 1000 / 60; // 60 FPS
 
-    // Ball physics would be handled here (Person 2's responsibility)
-    // For now, just basic movement
+    // Update paddle positions based on input with dash support
+    this.updatePaddles(currentTime);
+
+    // Update dash status for all players
+    const players = playerManager.getAllPlayers();
+    for (const player of players) {
+      rulesEngine.updateDashStatus(player, currentTime);
+    }
+
+    // Ball physics
     if (this.ballLaunched) {
-      this.ball.x += this.ball.velocityX;
-      this.ball.y += this.ball.velocityY;
+      // Move ball
+      physicsEngine.updateBallPosition(this.ball, deltaTime);
 
-      // Basic boundary collision (Person 2 will implement proper physics)
-      if (this.ball.x < 0 || this.ball.x > config.ARENA_WIDTH) {
-        this.ball.velocityX *= -1;
+      // Get alive player sides
+      const aliveSides = rulesEngine.getAliveSides(players);
+
+      // Check collisions (priority: paddle > wall > goal)
+      const collision = physicsEngine.checkCollisions(this.ball, this.paddles, aliveSides);
+
+      if (collision) {
+        switch (collision.type) {
+          case 'paddle':
+            // Handle paddle hit
+            rulesEngine.processPaddleHit(players, collision.side);
+            this.ball.lastContactTime = currentTime;
+            break;
+
+          case 'wall':
+            // Wall bounce (eliminated player side)
+            this.ball.lastContactTime = currentTime;
+            break;
+
+          case 'goal':
+            // Process goal
+            rulesEngine.processGoal(players, collision.side, this.timer.getElapsed());
+            
+            // Reset ball after goal
+            physicsEngine.resetBall(this.ball, aliveSides);
+            this.ball.lastContactTime = currentTime;
+
+            // Check if game should end
+            if (rulesEngine.checkGameEnd(players)) {
+              this.endGame();
+            }
+            break;
+        }
       }
-      if (this.ball.y < 0 || this.ball.y > config.ARENA_HEIGHT) {
-        this.ball.velocityY *= -1;
+
+      // Check if ball is stuck (no contact for 7 seconds)
+      if (rulesEngine.checkBallStuck(this.ball.lastContactTime, currentTime)) {
+        physicsEngine.resetBall(this.ball, aliveSides);
+        this.ball.lastContactTime = currentTime;
       }
     }
   }
 
   /**
-   * Update paddle positions based on player input
+   * Update paddle positions based on player input (with dash support)
    */
-  updatePaddles() {
+  updatePaddles(currentTime) {
     for (const [side, paddle] of this.paddles.entries()) {
       const player = playerManager.getPlayerBySide(side);
       if (!player) continue;
@@ -215,17 +265,23 @@ class GameState {
       const input = this.playerInputs.get(player.id);
       if (!input) continue;
 
+      // Get paddle speed (normal or 2x if dashing)
+      const speed = rulesEngine.getPaddleSpeed(player);
+
       // Update paddle velocity based on input
       switch (side) {
         case PlayerSide.LEFT:
         case PlayerSide.RIGHT:
           // Vertical movement
           if (input === InputAction.MOVE_UP) {
-            paddle.velocityY = -config.PADDLE_SPEED;
+            paddle.velocityY = -speed;
           } else if (input === InputAction.MOVE_DOWN) {
-            paddle.velocityY = config.PADDLE_SPEED;
+            paddle.velocityY = speed;
           } else if (input === InputAction.STOP) {
             paddle.velocityY = 0;
+          } else if (input === InputAction.DASH) {
+            // Activate dash
+            rulesEngine.processDashActivation(player, currentTime);
           }
           break;
 
@@ -233,11 +289,14 @@ class GameState {
         case PlayerSide.BOTTOM:
           // Horizontal movement
           if (input === InputAction.MOVE_LEFT) {
-            paddle.velocityX = -config.PADDLE_SPEED;
+            paddle.velocityX = -speed;
           } else if (input === InputAction.MOVE_RIGHT) {
-            paddle.velocityX = config.PADDLE_SPEED;
+            paddle.velocityX = speed;
           } else if (input === InputAction.STOP) {
             paddle.velocityX = 0;
+          } else if (input === InputAction.DASH) {
+            // Activate dash
+            rulesEngine.processDashActivation(player, currentTime);
           }
           break;
       }
@@ -247,25 +306,11 @@ class GameState {
       paddle.y += paddle.velocityY;
 
       // Keep paddle in bounds
-      this.constrainPaddle(paddle, side);
+      physicsEngine.constrainPaddle(paddle, side);
     }
   }
 
-  /**
-   * Keep paddle within arena bounds
-   */
-  constrainPaddle(paddle, side) {
-    switch (side) {
-      case PlayerSide.LEFT:
-      case PlayerSide.RIGHT:
-        paddle.y = Math.max(0, Math.min(config.ARENA_HEIGHT - paddle.height, paddle.y));
-        break;
-      case PlayerSide.TOP:
-      case PlayerSide.BOTTOM:
-        paddle.x = Math.max(0, Math.min(config.ARENA_WIDTH - paddle.height, paddle.x));
-        break;
-    }
-  }
+
 
   /**
    * Handle player input
@@ -280,6 +325,35 @@ class GameState {
   broadcast() {
     const state = this.getState();
     websocketManager.broadcast(MessageType.GAME_STATE, state);
+  }
+
+  /**
+   * End the game and determine winner
+   */
+  endGame() {
+    this.stop();
+    
+    const players = playerManager.getAllPlayers();
+    const winner = rulesEngine.determineWinner(players, this.timer.getElapsed());
+    
+    console.log('[GameState] Game ended. Winner:', winner ? winner.username : 'None');
+    
+    // Broadcast game end with winner info
+    websocketManager.broadcast(MessageType.GAME_END, {
+      winner: winner ? {
+        id: winner.id,
+        username: winner.username,
+        score: winner.score,
+        survivalTime: winner.survivalTime
+      } : null,
+      finalScores: players.map(p => ({
+        id: p.id,
+        username: p.username,
+        score: p.score,
+        lives: p.lives,
+        survivalTime: p.survivalTime
+      }))
+    });
   }
 
   /**

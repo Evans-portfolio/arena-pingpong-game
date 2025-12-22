@@ -17,6 +17,14 @@ const GameMode = {
   SPEED_INCREASE: 'speed_increase'
 };
 
+const PowerUpType = {
+  SPEED_BOOST: 'speed_boost',      // +50% paddle speed for 5s
+  ENLARGE_PADDLE: 'enlarge_paddle', // +40% paddle size for 10s
+  SHIELD: 'shield',                 // Next goal doesn't remove life (one-time)
+  SLOW_BALL: 'slow_ball',          // -30% ball speed for 5s
+  EXTRA_LIFE: 'extra_life'         // +1 life (instant, max 5)
+};
+
 const SessionState = {
   WAITING: 'waiting',
   RUNNING: 'running',
@@ -58,12 +66,14 @@ const InputAction = {
   MOVE_DOWN: 'move_down',
   MOVE_LEFT: 'move_left',
   MOVE_RIGHT: 'move_right',
-  STOP: 'stop'
+  STOP: 'stop',
+  DASH: 'dash'
 };
 
 module.exports = {
   PlayerSide,
   GameMode,
+  PowerUpType,
   SessionState,
   MessageType,
   InputAction
