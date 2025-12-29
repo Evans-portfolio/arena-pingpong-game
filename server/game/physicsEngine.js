@@ -64,22 +64,11 @@ class PhysicsEngine {
     const ballCenterX = ball.x;
     const ballCenterY = ball.y;
 
-    let paddleLeft, paddleRight, paddleTop, paddleBottom;
-
-    // Paddle orientation depends on side
-    if (side === PlayerSide.LEFT || side === PlayerSide.RIGHT) {
-      // Vertical paddles
-      paddleLeft = paddle.x;
-      paddleRight = paddle.x + paddle.width;
-      paddleTop = paddle.y;
-      paddleBottom = paddle.y + paddle.height;
-    } else {
-      // Horizontal paddles (TOP/BOTTOM)
-      paddleLeft = paddle.x;
-      paddleRight = paddle.x + paddle.height; // Note: height is used as width for horizontal
-      paddleTop = paddle.y;
-      paddleBottom = paddle.y + paddle.width; // Note: width is used as height for horizontal
-    }
+    // Paddle bounds (width/height are already correct for each orientation)
+    const paddleLeft = paddle.x;
+    const paddleRight = paddle.x + paddle.width;
+    const paddleTop = paddle.y;
+    const paddleBottom = paddle.y + paddle.height;
 
     // Find closest point on paddle to ball center
     const closestX = Math.max(paddleLeft, Math.min(ballCenterX, paddleRight));
@@ -103,13 +92,13 @@ class PhysicsEngine {
   handlePaddleCollision(ball, paddle, side) {
     // Calculate reflection angle based on hit position
     let hitPosition;
-    
+
     if (side === PlayerSide.LEFT || side === PlayerSide.RIGHT) {
       // Vertical paddle: use Y position
       hitPosition = (ball.y - paddle.y) / paddle.height; // 0 to 1
     } else {
       // Horizontal paddle: use X position
-      hitPosition = (ball.x - paddle.x) / paddle.height; // 0 to 1 (height is used as length)
+      hitPosition = (ball.x - paddle.x) / paddle.width; // 0 to 1
     }
 
     // Map hit position to angle deviation (-0.5 to +0.5)
@@ -151,7 +140,7 @@ class PhysicsEngine {
     const pushDistance = ball.size / 2 + 2;
     if (side === PlayerSide.LEFT) ball.x = paddle.x + paddle.width + pushDistance;
     if (side === PlayerSide.RIGHT) ball.x = paddle.x - pushDistance;
-    if (side === PlayerSide.TOP) ball.y = paddle.y + paddle.width + pushDistance;
+    if (side === PlayerSide.TOP) ball.y = paddle.y + paddle.height + pushDistance;
     if (side === PlayerSide.BOTTOM) ball.y = paddle.y - pushDistance;
   }
 
@@ -341,7 +330,7 @@ class PhysicsEngine {
       // Horizontal paddle: constrain X
       paddle.x = Math.max(margin, Math.min(
         paddle.x,
-        config.ARENA_WIDTH - paddle.height - margin
+        config.ARENA_WIDTH - paddle.width - margin
       ));
     }
   }

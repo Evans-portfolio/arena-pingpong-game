@@ -90,6 +90,13 @@ class GameState {
       velocityY: 0
     };
 
+    // For TOP/BOTTOM paddles, swap width and height to make them horizontal
+    if (side === PlayerSide.TOP || side === PlayerSide.BOTTOM) {
+      const temp = paddle.width;
+      paddle.width = paddle.height;
+      paddle.height = temp;
+    }
+
     // Position paddle based on side
     switch (side) {
       case PlayerSide.LEFT:
@@ -101,12 +108,12 @@ class GameState {
         paddle.y = config.ARENA_HEIGHT / 2 - paddle.height / 2;
         break;
       case PlayerSide.TOP:
-        paddle.x = config.ARENA_WIDTH / 2 - paddle.height / 2; // Note: height becomes width for top/bottom
+        paddle.x = config.ARENA_WIDTH / 2 - paddle.width / 2;
         paddle.y = config.PADDLE_EDGE_MARGIN;
         break;
       case PlayerSide.BOTTOM:
-        paddle.x = config.ARENA_WIDTH / 2 - paddle.height / 2;
-        paddle.y = config.ARENA_HEIGHT - config.PADDLE_EDGE_MARGIN - paddle.width;
+        paddle.x = config.ARENA_WIDTH / 2 - paddle.width / 2;
+        paddle.y = config.ARENA_HEIGHT - config.PADDLE_EDGE_MARGIN - paddle.height;
         break;
     }
 

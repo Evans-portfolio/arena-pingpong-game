@@ -189,6 +189,8 @@ body {
 
 #ball {
   position: absolute;
+  top: 0;
+  left: 0;
   border-radius: 50%;
   background: white;
   background-size: cover;
@@ -197,14 +199,11 @@ body {
 
 .paddle {
   position: absolute;
+  top: 0;
+  left: 0;
   background: linear-gradient(#ccc, #999);
   will-change: transform;
 }
-
-.paddle.left { left: 0; }
-.paddle.right { right: 0; }
-.paddle.top { top: 0; }
-.paddle.bottom { bottom: 0; }
 
 #hud {
   display: flex;
