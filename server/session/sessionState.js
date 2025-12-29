@@ -28,6 +28,7 @@ class SessionStateManager {
     this.playerManager = dependencies.playerManager;
     this.websocketManager = dependencies.websocketManager;
     this.roomId = dependencies.roomId;
+    this.room = dependencies.room; // Store reference to room for settings
     console.log('[SessionState] Initialized for room', this.roomId);
   }
 
@@ -45,10 +46,14 @@ class SessionStateManager {
     // Assign sides to players
     this.playerManager.assignSides();
 
+    // Get room settings
+    const settings = this.room ? this.room.getSettings() : { ballSpeed: 1.0, timeLimit: 0 };
+
     // Initialize game state
     this.gameState.initialize(
       this.playerManager.getSideAssignments(),
-      modeManager.getActiveModes()
+      modeManager.getActiveModes(),
+      settings
     );
 
     // Change state

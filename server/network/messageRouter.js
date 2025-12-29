@@ -72,6 +72,10 @@ class MessageRouter {
           this.handleLeave(room, playerId);
           break;
 
+        case MessageType.UPDATE_SETTINGS:
+          this.handleUpdateSettings(room, playerId, payload);
+          break;
+
         default:
           console.warn(`[MessageRouter] Unknown message type: ${type}`);
           websocketManager.sendError(playerId, 'UNKNOWN_MESSAGE', `Unknown message type: ${type}`);
@@ -171,6 +175,35 @@ class MessageRouter {
     const player = websocketManager.getPlayer(playerId);
     if (player && player.ws) {
       player.ws.close();
+    }
+  }
+
+  handleUpdateSettings(room, playerId, payload) {
+    // Only host can update settings
+    if (room.hostPlayerId !== playerId) {
+      websocketManager.sendError(playerId, 'NOT_HOST', 'Only the host can update game settings');
+      return;
+    }
+
+    // Can only update settings in lobby (before game starts)
+    if (room.sessionState.getState() !== 'waiting') {
+      websocketManager.sendError(playerId, 'GAME_STARTED', 'Cannot change settings once game has started');
+      return;
+    }
+
+    // Validate and update settings
+    if (payload.ballSpeed !== undefined) {
+      const ballSpeed = parseFloat(payload.ballSpeed);
+      if (ballSpeed >= 0.5 && ballSpeed <= 2.0) {
+        room.updateSetting('ballSpeed', ballSpeed);
+      }
+    }
+
+    if (payload.timeLimit !== undefined) {
+      const timeLimit = parseInt(payload.timeLimit);
+      if (timeLimit >= 0 && timeLimit <= 600) {
+        room.updateSetting('timeLimit', timeLimit);
+      }
     }
   }
 }

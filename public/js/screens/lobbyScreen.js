@@ -35,6 +35,29 @@ function renderLobby(data) {
     ? data.modes.map(m => `<li>${formatModeName(m)}</li>`).join('')
     : '<li>Standard Mode</li>';
 
+  const isHost = data.players.find(p => p.id === getCurrentPlayerId())?.id === data.host;
+
+  const gameSettings = isHost ? `
+    <h3>⚙️ Game Settings (Host Only)</h3>
+    <div class="game-settings">
+      <div class="setting-item">
+        <label for="ballSpeed">Ball Speed: <span id="ballSpeedValue">1.0x</span></label>
+        <input type="range" id="ballSpeed" min="0.5" max="2.0" step="0.1" value="1.0" />
+      </div>
+      <div class="setting-item">
+        <label for="gameTimeLimit">Time Limit: <span id="timeLimitValue">None</span></label>
+        <select id="gameTimeLimit">
+          <option value="0">No Limit</option>
+          <option value="60">1 Minute</option>
+          <option value="120">2 Minutes</option>
+          <option value="180">3 Minutes</option>
+          <option value="300">5 Minutes</option>
+          <option value="600">10 Minutes</option>
+        </select>
+      </div>
+    </div>
+  ` : '';
+
   lobbyDiv.innerHTML = `
     <h1>Lobby</h1>
     <div id="lobbyContent">
@@ -48,9 +71,11 @@ function renderLobby(data) {
         ${modesList}
       </ul>
 
+      ${gameSettings}
+
       <div id="lobbyActions">
         <button id="readyBtn" class="menu-btn">Ready</button>
-        ${data.host ? '<button id="startGameBtn" class="menu-btn" disabled>Start Game</button>' : ''}
+        ${isHost ? '<button id="startGameBtn" class="menu-btn" disabled>Start Game</button>' : ''}
         <button id="leaveLobbyBtn" class="menu-btn">Leave Lobby</button>
       </div>
     </div>
@@ -88,6 +113,26 @@ function renderLobby(data) {
       location.reload(); // Reload to go back to room selection
     };
   }
+
+  // Game settings event handlers (host only)
+  const ballSpeedSlider = document.getElementById('ballSpeed');
+  if (ballSpeedSlider) {
+    ballSpeedSlider.oninput = (e) => {
+      const value = parseFloat(e.target.value);
+      document.getElementById('ballSpeedValue').textContent = `${value.toFixed(1)}x`;
+      send('update_settings', { ballSpeed: value });
+    };
+  }
+
+  const timeLimitSelect = document.getElementById('gameTimeLimit');
+  if (timeLimitSelect) {
+    timeLimitSelect.onchange = (e) => {
+      const value = parseInt(e.target.value);
+      const text = value === 0 ? 'None' : `${Math.floor(value/60)} Min`;
+      document.getElementById('timeLimitValue').textContent = text;
+      send('update_settings', { timeLimit: value });
+    };
+  }
 }
 
 function formatModeName(mode) {
@@ -102,6 +147,8 @@ document.addEventListener('server-message', (e) => {
   const msg = e.detail;
   if (msg.type === 'room_created' || msg.type === 'room_joined') {
     currentPlayerId = msg.payload.playerId;
+    // Store in localStorage for notifications
+    localStorage.setItem('currentPlayerId', currentPlayerId);
   }
 });
 

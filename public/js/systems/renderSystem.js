@@ -7,12 +7,19 @@ const paddles = {
   bottom: document.querySelector('.paddle.bottom')
 };
 
-// Paddle colors for each side
+// Paddle colors and glow effects for each side
 const paddleColors = {
   left: 'linear-gradient(90deg, #00ff00, #00cc00)',   // Green
   right: 'linear-gradient(90deg, #ff0000, #cc0000)',  // Red
   top: 'linear-gradient(180deg, #0066ff, #0044cc)',   // Blue
   bottom: 'linear-gradient(180deg, #ffaa00, #cc8800)' // Orange
+};
+
+const paddleGlow = {
+  left: '0 0 20px rgba(0, 255, 0, 0.8), 0 0 40px rgba(0, 255, 0, 0.4)',
+  right: '0 0 20px rgba(255, 0, 0, 0.8), 0 0 40px rgba(255, 0, 0, 0.4)',
+  top: '0 0 20px rgba(0, 102, 255, 0.8), 0 0 40px rgba(0, 102, 255, 0.4)',
+  bottom: '0 0 20px rgba(255, 170, 0, 0.8), 0 0 40px rgba(255, 170, 0, 0.4)'
 };
 
 export function render(state) {
@@ -58,8 +65,9 @@ function renderPaddles(paddleStates) {
     el.style.height = `${p.height}px`;
     el.style.transform = `translate3d(${p.x}px, ${p.y}px, 0)`;
 
-    // Color-code each paddle by side
+    // Color-code each paddle by side with glow effect
     el.style.background = paddleColors[side] || 'linear-gradient(#ccc, #999)';
+    el.style.boxShadow = paddleGlow[side] || '0 0 10px rgba(255, 255, 255, 0.5)';
   });
 }
 

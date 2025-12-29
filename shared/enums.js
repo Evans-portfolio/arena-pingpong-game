@@ -44,6 +44,7 @@ const MessageType = {
   RESUME_GAME: 'resume_game',
   QUIT_GAME: 'quit_game',
   SELECT_MODE: 'select_mode',
+  UPDATE_SETTINGS: 'update_settings',
 
   // Server -> Client
   PLAYER_JOINED: 'player_joined',

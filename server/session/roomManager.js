@@ -18,6 +18,12 @@ class Room {
     this.maxPlayers = 4;
     this.websocketManager = websocketManager;
 
+    // Game settings (defaults)
+    this.settings = {
+      ballSpeed: 1.0,    // Ball speed multiplier (0.5x to 2.0x)
+      timeLimit: 0       // Time limit in seconds (0 = no limit)
+    };
+
     // Create instances for this room
     this.lobbyManager = new LobbyManager();
     this.sessionState = new SessionStateManager();
@@ -33,7 +39,8 @@ class Room {
       lobbyManager: this.lobbyManager,
       playerManager: this.playerManager,
       websocketManager: this.websocketManager,
-      roomId: this.roomId
+      roomId: this.roomId,
+      room: this
     });
 
     this.lobbyManager.initialize({
@@ -66,7 +73,14 @@ class Room {
   }
 
   removePlayer(playerId) {
+    const wasHost = playerId === this.hostPlayerId;
     this.lobbyManager.removePlayer(playerId);
+
+    // Update room's hostPlayerId if host changed
+    if (wasHost && this.lobbyManager.hostId) {
+      this.hostPlayerId = this.lobbyManager.hostId;
+      console.log(`[Room ${this.roomId}] Host updated to ${this.hostPlayerId}`);
+    }
   }
 
   getRoomInfo() {
@@ -80,6 +94,17 @@ class Room {
       createdAt: this.createdAt,
       state: this.sessionState.getState()
     };
+  }
+
+  updateSetting(key, value) {
+    if (this.settings.hasOwnProperty(key)) {
+      this.settings[key] = value;
+      console.log(`[Room ${this.roomId}] Setting ${key} updated to ${value}`);
+    }
+  }
+
+  getSettings() {
+    return { ...this.settings };
   }
 }
 

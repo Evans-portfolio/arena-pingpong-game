@@ -275,14 +275,15 @@ class PhysicsEngine {
    * Reset ball to center with new velocity towards active players
    * @param {Object} ball - Ball state to reset
    * @param {Set} aliveSides - Set of sides with active players
+   * @param {Number} speedMultiplier - Speed multiplier to apply (default 1.0)
    */
-  resetBall(ball, aliveSides) {
+  resetBall(ball, aliveSides, speedMultiplier = 1.0) {
     // Center position
     ball.x = config.ARENA_WIDTH / 2;
     ball.y = config.ARENA_HEIGHT / 2;
 
-    // Reset speed to initial
-    ball.speed = config.BALL_INITIAL_SPEED;
+    // Reset speed to initial with multiplier
+    ball.speed = config.BALL_INITIAL_SPEED * speedMultiplier;
 
     // Calculate angle towards active players
     const angle = this.calculateSpawnAngle(aliveSides);

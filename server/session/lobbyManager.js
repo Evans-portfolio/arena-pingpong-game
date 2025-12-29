@@ -53,12 +53,28 @@ class LobbyManager {
     if (!player) return;
 
     const playerName = player.name;
+    const wasHost = playerId === this.hostId;
+
     this.playerManager.removePlayer(playerId);
+
+    // If host left, transfer host to next player
+    if (wasHost) {
+      const remainingPlayers = this.playerManager.getAllPlayers();
+      if (remainingPlayers.length > 0) {
+        const newHost = remainingPlayers[0];
+        this.hostId = newHost.id;
+        console.log(`[LobbyManager] Host transferred to ${newHost.name} (${newHost.id})`);
+      } else {
+        this.hostId = null;
+      }
+    }
 
     // Broadcast player left
     this.websocketManager.broadcastToRoom(this.roomId, MessageType.PLAYER_LEFT, {
       playerId,
-      playerName
+      playerName,
+      wasHost,
+      newHost: this.hostId
     });
 
     // Send lobby update

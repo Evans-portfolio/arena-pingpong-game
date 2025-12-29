@@ -37,12 +37,18 @@ class GameState {
   /**
    * Initialize game state for new game
    */
-  initialize(sideAssignments, modes) {
+  initialize(sideAssignments, modes, settings = {}) {
     console.log('[GameState] Initializing game state...');
 
     this.activeModes = modes || [];
     this.countdownStarted = false;
     this.ballLaunched = false;
+
+    // Store settings
+    this.ballSpeedMultiplier = settings.ballSpeed || 1.0;
+    this.timeLimit = settings.timeLimit || 0;
+
+    console.log(`[GameState] Ball speed multiplier: ${this.ballSpeedMultiplier}x, Time limit: ${this.timeLimit}s`);
 
     // Initialize ball at center
     this.ball = {
@@ -51,7 +57,7 @@ class GameState {
       velocityX: 0,
       velocityY: 0,
       size: this.getBallSize(),
-      speed: config.BALL_INITIAL_SPEED,
+      speed: config.BALL_INITIAL_SPEED * this.ballSpeedMultiplier,
       lastContactTime: Date.now()
     };
 
@@ -252,9 +258,9 @@ class GameState {
           case 'goal':
             // Process goal
             rulesEngine.processGoal(players, collision.side, this.timer.getElapsed());
-            
+
             // Reset ball after goal
-            physicsEngine.resetBall(this.ball, aliveSides);
+            physicsEngine.resetBall(this.ball, aliveSides, this.ballSpeedMultiplier);
             this.ball.lastContactTime = currentTime;
 
             // Check if game should end
@@ -267,9 +273,15 @@ class GameState {
 
       // Check if ball is stuck (no contact for 7 seconds)
       if (rulesEngine.checkBallStuck(this.ball.lastContactTime, currentTime)) {
-        physicsEngine.resetBall(this.ball, aliveSides);
+        physicsEngine.resetBall(this.ball, aliveSides, this.ballSpeedMultiplier);
         this.ball.lastContactTime = currentTime;
       }
+    }
+
+    // Check time limit (if set)
+    if (this.timeLimit > 0 && this.timer.getElapsed() >= this.timeLimit) {
+      console.log('[GameState] Time limit reached!');
+      this.endGameByTimeLimit();
     }
   }
 
@@ -376,7 +388,7 @@ class GameState {
     console.log('[GameState] Game ended. Winner:', winner ? winner.username : 'None');
 
     // Broadcast game end with winner info
-    this.websocketManager.broadcastToRoom(this.roomId, MessageType.GAME_END, {
+    this.websocketManager.broadcastToRoom(this.roomId, MessageType.GAME_ENDED, {
       winner: winner ? {
         id: winner.id,
         username: winner.username,
@@ -389,6 +401,46 @@ class GameState {
         score: p.score,
         lives: p.lives,
         survivalTime: p.survivalTime
+      }))
+    });
+  }
+
+  /**
+   * End the game when time limit is reached
+   * Winner is player with highest score (or most lives if tied)
+   */
+  endGameByTimeLimit() {
+    this.stop();
+
+    const players = this.playerManager.getAllPlayers();
+
+    // Sort players by score (descending), then by lives if tied
+    const sortedPlayers = [...players].sort((a, b) => {
+      if (b.score !== a.score) {
+        return b.score - a.score;
+      }
+      return b.lives - a.lives;
+    });
+
+    const winner = sortedPlayers[0];
+
+    console.log('[GameState] Game ended by time limit. Winner:', winner ? winner.name : 'None');
+
+    // Broadcast game end with time limit info
+    this.websocketManager.broadcastToRoom(this.roomId, MessageType.GAME_ENDED, {
+      reason: 'time_limit',
+      winner: winner ? {
+        id: winner.id,
+        name: winner.name,
+        score: winner.score,
+        lives: winner.lives
+      } : null,
+      finalScores: players.map(p => ({
+        id: p.id,
+        name: p.name,
+        score: p.score,
+        lives: p.lives,
+        side: p.side
       }))
     });
   }
