@@ -3,8 +3,6 @@
  * Authoritative game state snapshot and management
  */
 
-const websocketManager = require('../network/websocketManager');
-const playerManager = require('../session/playerManager');
 const MessageType = require('../network/messageTypes');
 const { PlayerSide, InputAction } = require('../../shared/enums');
 const config = require('../../shared/config');
@@ -22,6 +20,18 @@ class GameState {
     this.activeModes = [];
     this.countdownStarted = false;
     this.ballLaunched = false;
+    this.websocketManager = null;
+    this.playerManager = null;
+    this.roomId = null;
+  }
+
+  /**
+   * Set dependencies
+   */
+  setDependencies(websocketManager, playerManager, roomId) {
+    this.websocketManager = websocketManager;
+    this.playerManager = playerManager;
+    this.roomId = roomId;
   }
 
   /**
@@ -52,7 +62,7 @@ class GameState {
     }
 
     // Initialize all players
-    const players = playerManager.getAllPlayers();
+    const players = this.playerManager.getAllPlayers();
     for (const player of players) {
       rulesEngine.initializePlayer(player);
     }
@@ -195,13 +205,13 @@ class GameState {
    */
   update() {
     const currentTime = Date.now();
-    const deltaTime = 1000 / 60; // 60 FPS
+    const deltaTime = 1; // Use 1 as multiplier (physics uses pixels per tick)
 
     // Update paddle positions based on input with dash support
     this.updatePaddles(currentTime);
 
     // Update dash status for all players
-    const players = playerManager.getAllPlayers();
+    const players = this.playerManager.getAllPlayers();
     for (const player of players) {
       rulesEngine.updateDashStatus(player, currentTime);
     }
@@ -259,7 +269,7 @@ class GameState {
    */
   updatePaddles(currentTime) {
     for (const [side, paddle] of this.paddles.entries()) {
-      const player = playerManager.getPlayerBySide(side);
+      const player = this.playerManager.getPlayerBySide(side);
       if (!player) continue;
 
       const input = this.playerInputs.get(player.id);
@@ -316,7 +326,19 @@ class GameState {
    * Handle player input
    */
   handlePlayerInput(playerId, action, timestamp) {
-    this.playerInputs.set(playerId, action);
+    // Map string actions to InputAction enums
+    const { InputAction } = require('../../shared/enums');
+    const actionMap = {
+      'move_up': InputAction.MOVE_UP,
+      'move_down': InputAction.MOVE_DOWN,
+      'move_left': InputAction.MOVE_LEFT,
+      'move_right': InputAction.MOVE_RIGHT,
+      'stop': InputAction.STOP,
+      'dash': InputAction.DASH
+    };
+
+    const mappedAction = actionMap[action] || action;
+    this.playerInputs.set(playerId, mappedAction);
   }
 
   /**
@@ -324,7 +346,13 @@ class GameState {
    */
   broadcast() {
     const state = this.getState();
-    websocketManager.broadcast(MessageType.GAME_STATE, state);
+    // Log every 60 ticks (once per second at 60 Hz)
+    if (!this.broadcastCount) this.broadcastCount = 0;
+    this.broadcastCount++;
+    if (this.broadcastCount % 60 === 0) {
+      console.log(`[GameState] Tick ${this.broadcastCount} - Ball: (${state.ball.x.toFixed(1)}, ${state.ball.y.toFixed(1)}) Velocity: (${state.ball.velocityX.toFixed(2)}, ${state.ball.velocityY.toFixed(2)}) Launched: ${this.ballLaunched}`);
+    }
+    this.websocketManager.broadcastToRoom(this.roomId, MessageType.GAME_STATE, state);
   }
 
   /**
@@ -332,14 +360,14 @@ class GameState {
    */
   endGame() {
     this.stop();
-    
-    const players = playerManager.getAllPlayers();
+
+    const players = this.playerManager.getAllPlayers();
     const winner = rulesEngine.determineWinner(players, this.timer.getElapsed());
-    
+
     console.log('[GameState] Game ended. Winner:', winner ? winner.username : 'None');
-    
+
     // Broadcast game end with winner info
-    websocketManager.broadcast(MessageType.GAME_END, {
+    this.websocketManager.broadcastToRoom(this.roomId, MessageType.GAME_END, {
       winner: winner ? {
         id: winner.id,
         username: winner.username,
@@ -369,11 +397,11 @@ class GameState {
       timestamp: Date.now(),
       ball: { ...this.ball },
       paddles: paddlesObj,
-      scores: playerManager.getScores(),
-      lives: playerManager.getLives(),
+      scores: this.playerManager.getScores(),
+      lives: this.playerManager.getLives(),
       timer: this.timer.getElapsed()
     };
   }
 }
 
-module.exports = new GameState();
+module.exports = GameState;

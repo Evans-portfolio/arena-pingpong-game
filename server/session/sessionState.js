@@ -4,8 +4,6 @@
  */
 
 const { SessionState } = require('../../shared/enums');
-const websocketManager = require('../network/websocketManager');
-const playerManager = require('./playerManager');
 const modeManager = require('./modeManager');
 const MessageType = require('../network/messageTypes');
 
@@ -14,6 +12,9 @@ class SessionStateManager {
     this.state = SessionState.WAITING;
     this.gameState = null; // Will be injected
     this.lobbyManager = null; // Will be injected
+    this.playerManager = null;
+    this.websocketManager = null;
+    this.roomId = null;
     this.gameStartTime = null;
     this.pauseTime = null;
   }
@@ -24,7 +25,10 @@ class SessionStateManager {
   initialize(dependencies) {
     this.gameState = dependencies.gameState;
     this.lobbyManager = dependencies.lobbyManager;
-    console.log('[SessionState] Initialized');
+    this.playerManager = dependencies.playerManager;
+    this.websocketManager = dependencies.websocketManager;
+    this.roomId = dependencies.roomId;
+    console.log('[SessionState] Initialized for room', this.roomId);
   }
 
   /**
@@ -39,11 +43,11 @@ class SessionStateManager {
     console.log('[SessionState] Starting game...');
 
     // Assign sides to players
-    playerManager.assignSides();
+    this.playerManager.assignSides();
 
     // Initialize game state
     this.gameState.initialize(
-      playerManager.getSideAssignments(),
+      this.playerManager.getSideAssignments(),
       modeManager.getActiveModes()
     );
 
@@ -52,13 +56,13 @@ class SessionStateManager {
     this.gameStartTime = Date.now();
 
     // Broadcast game started
-    const players = playerManager.getAllPlayers().map(p => ({
+    const players = this.playerManager.getAllPlayers().map(p => ({
       id: p.id,
       name: p.name,
       side: p.side
     }));
 
-    websocketManager.broadcast(MessageType.GAME_STARTED, {
+    this.websocketManager.broadcastToRoom(this.roomId, MessageType.GAME_STARTED, {
       countdown: 3, // 3 second countdown before ball launches
       players,
       modes: modeManager.getSelectedModes()
@@ -86,7 +90,7 @@ class SessionStateManager {
     this.gameState.pause();
 
     // Broadcast pause
-    websocketManager.broadcast(MessageType.GAME_PAUSED, {
+    this.websocketManager.broadcastToRoom(this.roomId, MessageType.GAME_PAUSED, {
       pausedBy
     });
   }
@@ -108,7 +112,7 @@ class SessionStateManager {
     this.gameState.resume();
 
     // Broadcast resume
-    websocketManager.broadcast(MessageType.GAME_RESUMED, {
+    this.websocketManager.broadcastToRoom(this.roomId, MessageType.GAME_RESUMED, {
       resumedBy
     });
   }
@@ -131,10 +135,10 @@ class SessionStateManager {
     this.gameState.stop();
 
     // Get final scores
-    const finalScores = playerManager.getScores();
+    const finalScores = this.playerManager.getScores();
 
     // Broadcast game ended
-    websocketManager.broadcast(MessageType.GAME_ENDED, {
+    this.websocketManager.broadcastToRoom(this.roomId, MessageType.GAME_ENDED, {
       winner: winnerId,
       finalScores,
       duration
@@ -160,7 +164,7 @@ class SessionStateManager {
     this.lobbyManager.reset();
 
     // Reset player stats
-    playerManager.resetStats();
+    this.playerManager.resetStats();
   }
 
   /**
@@ -214,4 +218,4 @@ class SessionStateManager {
   }
 }
 
-module.exports = new SessionStateManager();
+module.exports = SessionStateManager;

@@ -225,6 +225,14 @@ class PlayerManager {
       player.eliminated = false;
     }
   }
+
+
+  /**
+   * Check if player exists
+   */
+  hasPlayer(playerId) {
+    return this.players.has(playerId);
+  }
 }
 
-module.exports = new PlayerManager();
+module.exports = PlayerManager;

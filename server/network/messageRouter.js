@@ -1,6 +1,6 @@
 /**
  * Message Router
- * Routes incoming messages to appropriate handlers
+ * Routes incoming messages to appropriate handlers based on rooms
  */
 
 const MessageType = require('./messageTypes');
@@ -8,31 +8,27 @@ const websocketManager = require('./websocketManager');
 
 class MessageRouter {
   constructor() {
-    this.lobbyManager = null;
-    this.gameState = null;
-    this.sessionState = null;
+    this.roomManager = null;
   }
 
   /**
    * Initialize with dependencies
    */
-  initialize(dependencies) {
-    this.lobbyManager = dependencies.lobbyManager;
-    this.gameState = dependencies.gameState;
-    this.sessionState = dependencies.sessionState;
+  initialize(roomManager) {
+    this.roomManager = roomManager;
     console.log('[MessageRouter] Initialized');
   }
 
   /**
    * Route incoming message to appropriate handler
    */
-  route(playerId, message) {
+  route(playerId, roomId, message) {
     const { type, payload } = message;
 
-    // Verify player exists
-    const player = websocketManager.getPlayer(playerId);
-    if (!player) {
-      console.warn(`[MessageRouter] Message from unknown player: ${playerId}`);
+    // Get room
+    const room = this.roomManager.getRoom(roomId);
+    if (!room) {
+      console.warn(`[MessageRouter] Message from player in non-existent room: ${roomId}`);
       return;
     }
 
@@ -40,40 +36,40 @@ class MessageRouter {
       switch (type) {
         // Lobby messages
         case MessageType.READY:
-          this.handleReady(playerId);
+          this.handleReady(room, playerId);
           break;
 
         case MessageType.UNREADY:
-          this.handleUnready(playerId);
+          this.handleUnready(room, playerId);
           break;
 
         case MessageType.SELECT_MODE:
-          this.handleSelectMode(playerId, payload);
+          this.handleSelectMode(room, playerId, payload);
           break;
 
         case MessageType.START_GAME:
-          this.handleStartGame(playerId);
+          this.handleStartGame(room, playerId);
           break;
 
         // Game control messages
         case MessageType.INPUT:
-          this.handleInput(playerId, payload);
+          this.handleInput(room, playerId, payload);
           break;
 
         case MessageType.PAUSE_GAME:
-          this.handlePauseGame(playerId);
+          this.handlePauseGame(room, playerId);
           break;
 
         case MessageType.RESUME_GAME:
-          this.handleResumeGame(playerId);
+          this.handleResumeGame(room, playerId);
           break;
 
         case MessageType.QUIT_GAME:
-          this.handleQuitGame(playerId);
+          this.handleQuitGame(room, playerId);
           break;
 
         case MessageType.LEAVE:
-          this.handleLeave(playerId);
+          this.handleLeave(room, playerId);
           break;
 
         default:
@@ -86,47 +82,17 @@ class MessageRouter {
     }
   }
 
-  // ===== Event Handlers =====
-
-  /**
-   * Handle player join (called by WebSocketManager)
-   */
-  onPlayerJoin(playerId, playerName, isHost) {
-    this.lobbyManager.addPlayer(playerId, playerName, isHost);
-  }
-
-  /**
-   * Handle player leave
-   */
-  onPlayerLeave(playerId) {
-    this.lobbyManager.removePlayer(playerId);
-  }
-
-  /**
-   * Handle player timeout
-   */
-  onPlayerTimeout(playerId) {
-    this.lobbyManager.removePlayer(playerId);
-  }
-
-  /**
-   * Handle host transfer
-   */
-  onHostTransfer(newHostId) {
-    this.lobbyManager.setHost(newHostId);
-  }
-
   // ===== Message Handlers =====
 
-  handleReady(playerId) {
-    this.lobbyManager.setPlayerReady(playerId, true);
+  handleReady(room, playerId) {
+    room.lobbyManager.setPlayerReady(playerId, true);
   }
 
-  handleUnready(playerId) {
-    this.lobbyManager.setPlayerReady(playerId, false);
+  handleUnready(room, playerId) {
+    room.lobbyManager.setPlayerReady(playerId, false);
   }
 
-  handleSelectMode(playerId, payload) {
+  handleSelectMode(room, playerId, payload) {
     const { mode, enabled } = payload;
 
     if (!mode || typeof enabled !== 'boolean') {
@@ -134,27 +100,27 @@ class MessageRouter {
       return;
     }
 
-    this.lobbyManager.setMode(mode, enabled, playerId);
+    room.lobbyManager.setMode(mode, enabled, playerId);
   }
 
-  handleStartGame(playerId) {
+  handleStartGame(room, playerId) {
     // Only host can start game
-    if (!websocketManager.isHost(playerId)) {
+    if (room.hostPlayerId !== playerId) {
       websocketManager.sendError(playerId, 'NOT_HOST', 'Only the host can start the game');
       return;
     }
 
     // Check if we can start
-    if (!this.lobbyManager.canStartGame()) {
+    if (!room.lobbyManager.canStartGame()) {
       websocketManager.sendError(playerId, 'CANNOT_START', 'Not enough ready players to start');
       return;
     }
 
     // Start game
-    this.sessionState.startGame();
+    room.sessionState.startGame();
   }
 
-  handleInput(playerId, payload) {
+  handleInput(room, playerId, payload) {
     const { action, timestamp } = payload;
 
     if (!action) {
@@ -162,60 +128,50 @@ class MessageRouter {
     }
 
     // Only accept input during running game
-    if (!this.sessionState.isRunning()) {
+    if (!room.sessionState.isRunning()) {
       return;
     }
 
     // Forward to game state
-    this.gameState.handlePlayerInput(playerId, action, timestamp);
+    room.gameState.handlePlayerInput(playerId, action, timestamp);
   }
 
-  handlePauseGame(playerId) {
+  handlePauseGame(room, playerId) {
     // Only host can pause
-    if (!websocketManager.isHost(playerId)) {
+    if (room.hostPlayerId !== playerId) {
       websocketManager.sendError(playerId, 'NOT_HOST', 'Only the host can pause the game');
       return;
     }
 
-    this.sessionState.pauseGame(playerId);
+    room.sessionState.pauseGame(playerId);
   }
 
-  handleResumeGame(playerId) {
+  handleResumeGame(room, playerId) {
     // Only host can resume
-    if (!websocketManager.isHost(playerId)) {
+    if (room.hostPlayerId !== playerId) {
       websocketManager.sendError(playerId, 'NOT_HOST', 'Only the host can resume the game');
       return;
     }
 
-    this.sessionState.resumeGame(playerId);
+    room.sessionState.resumeGame(playerId);
   }
 
-  handleQuitGame(playerId) {
+  handleQuitGame(room, playerId) {
     // Only host can quit
-    if (!websocketManager.isHost(playerId)) {
+    if (room.hostPlayerId !== playerId) {
       websocketManager.sendError(playerId, 'NOT_HOST', 'Only the host can quit the game');
       return;
     }
 
-    this.sessionState.endGame(null); // No winner, just quit
+    room.sessionState.endGame(null); // No winner, just quit
   }
 
-  handleLeave(playerId) {
+  handleLeave(room, playerId) {
     // This will trigger disconnect which is already handled
     const player = websocketManager.getPlayer(playerId);
     if (player && player.ws) {
       player.ws.close();
     }
-  }
-
-  /**
-   * Get current game state (for reconnections)
-   */
-  getGameState() {
-    if (this.sessionState.isRunning()) {
-      return this.gameState.getState();
-    }
-    return null;
   }
 }
 

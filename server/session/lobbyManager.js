@@ -3,29 +3,39 @@
  * Manages player names, host, readiness, and lobby state
  */
 
-const websocketManager = require('../network/websocketManager');
-const playerManager = require('./playerManager');
-const modeManager = require('./modeManager');
 const MessageType = require('../network/messageTypes');
 const config = require('../../shared/config');
+const modeManager = require('./modeManager');
 
 class LobbyManager {
   constructor() {
     this.hostId = null;
+    this.playerManager = null;
+    this.sessionState = null;
+    this.websocketManager = null;
+  }
+
+  /**
+   * Initialize with dependencies
+   */
+  initialize(dependencies) {
+    this.playerManager = dependencies.playerManager;
+    this.sessionState = dependencies.sessionState;
+    this.websocketManager = dependencies.websocketManager;
   }
 
   /**
    * Add player to lobby
    */
   addPlayer(playerId, playerName, isHost) {
-    playerManager.addPlayer(playerId, playerName);
+    this.playerManager.addPlayer(playerId, playerName);
 
     if (isHost) {
       this.hostId = playerId;
     }
 
     // Broadcast player joined
-    websocketManager.broadcast(MessageType.PLAYER_JOINED, {
+    this.websocketManager.broadcastToRoom(this.roomId, MessageType.PLAYER_JOINED, {
       playerId,
       playerName,
       isHost
@@ -39,14 +49,14 @@ class LobbyManager {
    * Remove player from lobby
    */
   removePlayer(playerId) {
-    const player = playerManager.getPlayer(playerId);
+    const player = this.playerManager.getPlayer(playerId);
     if (!player) return;
 
     const playerName = player.name;
-    playerManager.removePlayer(playerId);
+    this.playerManager.removePlayer(playerId);
 
     // Broadcast player left
-    websocketManager.broadcast(MessageType.PLAYER_LEFT, {
+    this.websocketManager.broadcastToRoom(this.roomId, MessageType.PLAYER_LEFT, {
       playerId,
       playerName
     });
@@ -59,11 +69,11 @@ class LobbyManager {
    * Set player ready status
    */
   setPlayerReady(playerId, ready) {
-    playerManager.setReady(playerId, ready);
+    this.playerManager.setReady(playerId, ready);
 
     // Broadcast ready status
     const messageType = ready ? MessageType.PLAYER_READY : MessageType.PLAYER_UNREADY;
-    websocketManager.broadcast(messageType, { playerId });
+    this.websocketManager.broadcastToRoom(this.roomId, messageType, { playerId });
 
     // Send lobby update
     this.broadcastLobbyUpdate();
@@ -75,7 +85,7 @@ class LobbyManager {
   setMode(mode, enabled, playerId) {
     if (modeManager.setMode(mode, enabled)) {
       // Broadcast mode selection
-      websocketManager.broadcast(MessageType.MODE_SELECTED, {
+      this.websocketManager.broadcastToRoom(this.roomId, MessageType.MODE_SELECTED, {
         mode,
         enabled,
         selectedBy: playerId
@@ -84,6 +94,13 @@ class LobbyManager {
       // Send lobby update
       this.broadcastLobbyUpdate();
     }
+  }
+
+  /**
+   * Set room ID for broadcasting
+   */
+  setRoomId(roomId) {
+    this.roomId = roomId;
   }
 
   /**
@@ -98,8 +115,8 @@ class LobbyManager {
    * Check if game can start
    */
   canStartGame() {
-    const playerCount = playerManager.getPlayerCount();
-    const readyCount = playerManager.getReadyPlayers().length;
+    const playerCount = this.playerManager.getPlayerCount();
+    const readyCount = this.playerManager.getReadyPlayers().length;
 
     // Need minimum players
     if (playerCount < config.MIN_PLAYERS_TO_START) {
@@ -118,7 +135,7 @@ class LobbyManager {
    * Broadcast lobby update to all players
    */
   broadcastLobbyUpdate() {
-    const players = playerManager.getAllPlayers().map(p => ({
+    const players = this.playerManager.getAllPlayers().map(p => ({
       id: p.id,
       name: p.name,
       ready: p.ready
@@ -127,7 +144,7 @@ class LobbyManager {
     const modes = modeManager.getSelectedModes();
     const canStart = this.canStartGame();
 
-    websocketManager.broadcast(MessageType.LOBBY_UPDATE, {
+    this.websocketManager.broadcastToRoom(this.roomId, MessageType.LOBBY_UPDATE, {
       players,
       host: this.hostId,
       modes,
@@ -140,7 +157,7 @@ class LobbyManager {
    */
   getLobbyState() {
     return {
-      players: playerManager.getAllPlayers(),
+      players: this.playerManager.getAllPlayers(),
       host: this.hostId,
       modes: modeManager.getSelectedModes(),
       canStart: this.canStartGame()
@@ -152,9 +169,9 @@ class LobbyManager {
    */
   reset() {
     // Reset ready status
-    const players = playerManager.getAllPlayers();
+    const players = this.playerManager.getAllPlayers();
     players.forEach(p => {
-      playerManager.setReady(p.id, false);
+      this.playerManager.setReady(p.id, false);
     });
 
     // Reset modes
@@ -165,4 +182,4 @@ class LobbyManager {
   }
 }
 
-module.exports = new LobbyManager();
+module.exports = LobbyManager;

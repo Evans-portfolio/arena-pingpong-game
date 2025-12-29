@@ -292,11 +292,20 @@ class RulesEngine {
   /**
    * Check if game should end
    * @param {Map} players - Map of playerId -> player data
-   * @returns {Boolean} True if only one player remains
+   * @returns {Boolean} True if game is over
    */
   checkGameEnd(players) {
-    const alivePlayers = Array.from(players.values()).filter(p => !p.eliminated);
-    return alivePlayers.length <= 1;
+    const allPlayers = Array.from(players.values());
+    const alivePlayers = allPlayers.filter(p => !p.eliminated);
+
+    // Game ends when:
+    // - Solo mode: player is eliminated (0 alive)
+    // - Multiplayer: only 1 player remains
+    if (allPlayers.length === 1) {
+      return alivePlayers.length === 0;
+    } else {
+      return alivePlayers.length <= 1;
+    }
   }
 
   /**

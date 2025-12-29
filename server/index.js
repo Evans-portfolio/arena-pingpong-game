@@ -11,9 +11,7 @@ const os = require('os');
 // Import managers
 const websocketManager = require('./network/websocketManager');
 const messageRouter = require('./network/messageRouter');
-const lobbyManager = require('./session/lobbyManager');
-const sessionState = require('./session/sessionState');
-const gameState = require('./game/gameState');
+const roomManager = require('./session/roomManager');
 
 const config = require('../shared/config');
 
@@ -30,21 +28,14 @@ const server = http.createServer(app);
 function initializeDependencies() {
   console.log('[Server] Initializing dependencies...');
 
-  // Initialize message router with dependencies
-  messageRouter.initialize({
-    lobbyManager,
-    gameState,
-    sessionState
-  });
+  // Initialize room manager with websocket manager
+  roomManager.initialize(websocketManager);
 
-  // Initialize session state with dependencies
-  sessionState.initialize({
-    gameState,
-    lobbyManager
-  });
+  // Initialize message router with room manager
+  messageRouter.initialize(roomManager);
 
-  // Initialize WebSocket manager
-  websocketManager.initialize(server, messageRouter);
+  // Initialize WebSocket manager with room manager
+  websocketManager.initialize(server, messageRouter, roomManager);
 
   console.log('[Server] Dependencies initialized');
 }

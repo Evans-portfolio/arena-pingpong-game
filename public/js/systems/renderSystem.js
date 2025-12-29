@@ -8,12 +8,16 @@ const paddles = {
 };
 
 export function render(state) {
-  renderBall(state.ball);
-  renderPaddles(state.paddles);
+  if (!state) return;
+
+  if (state.ball) renderBall(state.ball);
+  if (state.paddles) renderPaddles(state.paddles);
   renderHUD(state);
 }
 
 function renderBall(ballState) {
+  if (!ballState) return;
+
   ball.style.width = `${ballState.size}px`;
   ball.style.height = `${ballState.size}px`;
   ball.style.transform =
@@ -21,9 +25,17 @@ function renderBall(ballState) {
 }
 
 function renderPaddles(paddleStates) {
+  if (!paddleStates) return;
+
+  // Hide all paddles first
+  Object.values(paddles).forEach(el => {
+    if (el) el.hidden = true;
+  });
+
+  // Show and position active paddles
   Object.entries(paddleStates).forEach(([side, p]) => {
     const el = paddles[side];
-    if (!el) return;
+    if (!el || !p) return;
 
     el.hidden = false;
     el.style.width = `${p.width}px`;
@@ -33,12 +45,19 @@ function renderPaddles(paddleStates) {
 }
 
 function renderHUD(state) {
-  document.getElementById('timer').textContent = formatTime(state.timer);
+  const timerEl = document.getElementById('timer');
+  const scoresEl = document.getElementById('scores');
 
-  const scores = Object.entries(state.scores)
-    .map(([s, v]) => `${s}: ${v}`)
-    .join(' | ');
-  document.getElementById('scores').textContent = scores;
+  if (timerEl && state.timer !== undefined) {
+    timerEl.textContent = formatTime(state.timer);
+  }
+
+  if (scoresEl && state.scores) {
+    const scores = Object.entries(state.scores)
+      .map(([s, v]) => `${s}: ${v}`)
+      .join(' | ');
+    scoresEl.textContent = scores;
+  }
 }
 
 function formatTime(seconds) {

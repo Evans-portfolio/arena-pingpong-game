@@ -11,16 +11,18 @@ const config = require('../../shared/config');
 class WebSocketManager {
   constructor() {
     this.wss = null;
-    this.connections = new Map(); // playerId -> { ws, playerName, isHost, lastPing }
-    this.disconnectedPlayers = new Map(); // playerId -> { playerName, disconnectTime }
+    this.connections = new Map(); // playerId -> { ws, playerName, roomId, lastPing }
+    this.disconnectedPlayers = new Map(); // playerId -> { playerName, roomId, disconnectTime }
     this.messageRouter = null;
+    this.roomManager = null;
   }
 
   /**
    * Initialize WebSocket server
    */
-  initialize(server, messageRouter) {
+  initialize(server, messageRouter, roomManager) {
     this.messageRouter = messageRouter;
+    this.roomManager = roomManager;
     this.wss = new WebSocket.Server({ server });
 
     this.wss.on('connection', (ws, req) => {
@@ -50,15 +52,22 @@ class WebSocketManager {
       try {
         const message = JSON.parse(data);
 
-        // Handle join message specially to assign player ID
-        if (message.type === MessageType.JOIN && !playerId) {
-          playerId = this.handlePlayerJoin(ws, message.payload);
+        // Handle room-related messages
+        if (message.type === 'create_room' && !playerId) {
+          playerId = this.handleCreateRoom(ws, message.payload);
+        } else if (message.type === 'join_room' && !playerId) {
+          playerId = this.handleJoinRoom(ws, message.payload);
+        } else if (message.type === 'list_rooms') {
+          this.handleListRooms(ws);
         } else if (playerId) {
-          // Route other messages
-          this.messageRouter.route(playerId, message);
+          // Route other messages to room
+          const roomId = this.getRoomId(playerId);
+          if (roomId) {
+            this.messageRouter.route(playerId, roomId, message);
+          }
         } else {
-          // Player must join first
-          this.sendError(ws, 'NOT_JOINED', 'You must join the game first');
+          // Player must create or join a room first
+          this.sendError(ws, 'NO_ROOM', 'You must create or join a room first');
         }
       } catch (error) {
         console.error('[WebSocketManager] Error parsing message:', error);
@@ -93,10 +102,11 @@ class WebSocketManager {
   }
 
   /**
-   * Handle player join
+   * Handle create room
    */
-  handlePlayerJoin(ws, payload) {
+  handleCreateRoom(ws, payload) {
     const playerName = this.sanitizePlayerName(payload.playerName);
+    const roomName = payload.roomName || null;
 
     // Check if name is valid
     if (!playerName || playerName.length === 0) {
@@ -104,43 +114,114 @@ class WebSocketManager {
       return null;
     }
 
-    // Check for duplicate names
-    if (this.isNameTaken(playerName)) {
-      this.sendError(ws, 'NAME_TAKEN', 'Player name is already taken');
-      return null;
-    }
+    // Create player ID
+    const playerId = uuidv4();
 
-    // Check if reconnecting
-    const reconnectId = this.findDisconnectedPlayer(playerName);
-    const playerId = reconnectId || uuidv4();
-    const isHost = this.connections.size === 0; // First player is host
+    // Create room (returns roomId and room object)
+    const { roomId, room } = this.roomManager.createRoom(playerId, playerName, roomName);
 
-    // Store connection
+    // Store connection BEFORE adding player to lobby (so broadcasts work)
     this.connections.set(playerId, {
       ws,
       playerName,
-      isHost,
+      roomId,
       lastPing: Date.now()
     });
 
-    // Remove from disconnected list if reconnecting
-    if (reconnectId) {
-      this.disconnectedPlayers.delete(reconnectId);
-      console.log(`[WebSocketManager] Player ${playerName} reconnected`);
+    // Now add the player to the lobby (broadcasts will work now)
+    room.addPlayer(playerId, playerName, true);
 
-      // Send reconnect success
-      this.send(playerId, MessageType.RECONNECT_SUCCESS, {
-        playerId,
-        gameState: this.messageRouter.getGameState()
-      });
-    } else {
-      console.log(`[WebSocketManager] Player ${playerName} joined (ID: ${playerId}, Host: ${isHost})`);
-    }
+    console.log(`[WebSocketManager] Player ${playerName} created room ${roomId}`);
 
-    // Notify message router about join
-    this.messageRouter.onPlayerJoin(playerId, playerName, isHost);
+    // Send room created confirmation
+    this.send(playerId, 'room_created', {
+      roomId,
+      playerId,
+      playerName,
+      isHost: true
+    });
 
     return playerId;
+  }
+
+  /**
+   * Handle join room
+   */
+  handleJoinRoom(ws, payload) {
+    const playerName = this.sanitizePlayerName(payload.playerName);
+    const roomId = payload.roomId;
+
+    // Check if name is valid
+    if (!playerName || playerName.length === 0) {
+      this.sendError(ws, 'INVALID_NAME', 'Player name is required');
+      return null;
+    }
+
+    // Check if room ID provided
+    if (!roomId) {
+      this.sendError(ws, 'NO_ROOM_ID', 'Room ID is required');
+      return null;
+    }
+
+    // Check if room exists
+    if (!this.roomManager.roomExists(roomId)) {
+      this.sendError(ws, 'ROOM_NOT_FOUND', 'Room not found');
+      return null;
+    }
+
+    // Check for duplicate names in room
+    if (this.isNameTakenInRoom(playerName, roomId)) {
+      this.sendError(ws, 'NAME_TAKEN', 'Player name is already taken in this room');
+      return null;
+    }
+
+    const playerId = uuidv4();
+
+    try {
+      // Get room (validates it exists and isn't full)
+      const room = this.roomManager.joinRoom(roomId, playerId, playerName);
+
+      // Store connection BEFORE adding player to lobby (so broadcasts work)
+      this.connections.set(playerId, {
+        ws,
+        playerName,
+        roomId,
+        lastPing: Date.now()
+      });
+
+      // Now add the player to the lobby (broadcasts will work now)
+      room.addPlayer(playerId, playerName, false);
+
+      console.log(`[WebSocketManager] Player ${playerName} joined room ${roomId}`);
+
+      // Send join success
+      this.send(playerId, 'room_joined', {
+        roomId,
+        playerId,
+        playerName,
+        isHost: false
+      });
+
+      return playerId;
+    } catch (error) {
+      this.sendError(ws, 'JOIN_FAILED', error.message);
+      return null;
+    }
+  }
+
+  /**
+   * Handle list rooms
+   */
+  handleListRooms(ws) {
+    const rooms = this.roomManager.getAvailableRooms();
+    const messageStr = JSON.stringify({
+      type: 'room_list',
+      payload: { rooms }
+    });
+
+    if (ws.readyState === WebSocket.OPEN) {
+      ws.send(messageStr);
+    }
   }
 
   /**
@@ -150,78 +231,38 @@ class WebSocketManager {
     const player = this.connections.get(playerId);
     if (!player) return;
 
-    console.log(`[WebSocketManager] Player ${player.playerName} disconnected`);
+    console.log(`[WebSocketManager] Player ${player.playerName} disconnected from room ${player.roomId}`);
 
-    // Move to disconnected list for potential reconnect
-    this.disconnectedPlayers.set(playerId, {
-      playerName: player.playerName,
-      disconnectTime: Date.now()
-    });
+    const roomId = player.roomId;
+
+    // Remove from room
+    this.roomManager.leaveRoom(playerId);
 
     // Remove from active connections
     this.connections.delete(playerId);
-
-    // Notify message router
-    this.messageRouter.onPlayerLeave(playerId);
-
-    // If host disconnected, transfer host
-    if (player.isHost && this.connections.size > 0) {
-      this.transferHost();
-    }
   }
 
   /**
-   * Transfer host to next player
+   * Get room ID for player
    */
-  transferHost() {
-    const firstPlayer = this.connections.entries().next().value;
-    if (firstPlayer) {
-      const [newHostId, playerData] = firstPlayer;
-      playerData.isHost = true;
-      console.log(`[WebSocketManager] Host transferred to ${playerData.playerName}`);
-      this.messageRouter.onHostTransfer(newHostId);
-    }
+  getRoomId(playerId) {
+    const player = this.connections.get(playerId);
+    return player ? player.roomId : null;
   }
 
   /**
    * Clean up players who have been disconnected too long
    */
   cleanupDisconnectedPlayers() {
-    const now = Date.now();
-    const toRemove = [];
-
-    for (const [playerId, data] of this.disconnectedPlayers.entries()) {
-      if (now - data.disconnectTime > config.RECONNECT_TIMEOUT) {
-        toRemove.push(playerId);
-      }
-    }
-
-    toRemove.forEach(playerId => {
-      const data = this.disconnectedPlayers.get(playerId);
-      console.log(`[WebSocketManager] Player ${data.playerName} timed out`);
-      this.disconnectedPlayers.delete(playerId);
-      this.messageRouter.onPlayerTimeout(playerId);
-    });
+    // No longer needed with per-room management
   }
 
   /**
-   * Find disconnected player by name for reconnect
+   * Check if player name is already taken in a specific room
    */
-  findDisconnectedPlayer(playerName) {
-    for (const [playerId, data] of this.disconnectedPlayers.entries()) {
-      if (data.playerName === playerName) {
-        return playerId;
-      }
-    }
-    return null;
-  }
-
-  /**
-   * Check if player name is already taken
-   */
-  isNameTaken(playerName) {
+  isNameTakenInRoom(playerName, roomId) {
     for (const player of this.connections.values()) {
-      if (player.playerName === playerName) {
+      if (player.roomId === roomId && player.playerName === playerName) {
         return true;
       }
     }
@@ -253,7 +294,36 @@ class WebSocketManager {
   }
 
   /**
-   * Broadcast message to all players
+   * Broadcast message to all players in a specific room
+   */
+  broadcastToRoom(roomId, type, payload = {}, excludePlayerId = null) {
+    const message = JSON.stringify({ type, payload });
+    let sentCount = 0;
+
+    // Only log non-game_state messages to reduce spam
+    const shouldLog = type !== 'game_state';
+    if (shouldLog) {
+      console.log(`[WebSocketManager] Broadcasting ${type} to room ${roomId}`);
+    }
+
+    for (const [playerId, connection] of this.connections.entries()) {
+      if (connection.roomId !== roomId) continue;
+      if (playerId === excludePlayerId) continue;
+
+      if (connection.ws.readyState === WebSocket.OPEN) {
+        connection.ws.send(message);
+        sentCount++;
+      }
+    }
+
+    if (shouldLog) {
+      console.log(`[WebSocketManager] Broadcast ${type} sent to ${sentCount} player(s)`);
+    }
+    return sentCount;
+  }
+
+  /**
+   * Broadcast message to all players (all rooms)
    */
   broadcast(type, payload = {}, excludePlayerId = null) {
     const message = JSON.stringify({ type, payload });
@@ -300,39 +370,22 @@ class WebSocketManager {
   }
 
   /**
-   * Get all connected players
-   */
-  getAllPlayers() {
-    return Array.from(this.connections.entries()).map(([id, data]) => ({
-      id,
-      name: data.playerName,
-      isHost: data.isHost
-    }));
-  }
-
-  /**
-   * Get host player ID
-   */
-  getHostId() {
-    for (const [playerId, data] of this.connections.entries()) {
-      if (data.isHost) return playerId;
-    }
-    return null;
-  }
-
-  /**
-   * Check if player is host
-   */
-  isHost(playerId) {
-    const player = this.connections.get(playerId);
-    return player ? player.isHost : false;
-  }
-
-  /**
    * Get connection count
    */
   getConnectionCount() {
     return this.connections.size;
+  }
+
+  /**
+   * Get players in a specific room
+   */
+  getPlayersInRoom(roomId) {
+    return Array.from(this.connections.entries())
+      .filter(([_, data]) => data.roomId === roomId)
+      .map(([id, data]) => ({
+        id,
+        name: data.playerName
+      }));
   }
 }
 

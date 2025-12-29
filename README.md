@@ -1,4 +1,45 @@
-# multi-player
+# Multi-Player Pong Game
+
+A real-time multiplayer pong game with room-based matchmaking, supporting 1-4 players.
+
+## 🚀 Quick Start
+
+### Installation
+```bash
+npm install
+```
+
+### Running the Server
+```bash
+# Start the server
+npm start
+
+# Stop the server
+npm stop
+
+# Restart the server
+npm restart
+
+# Development mode (auto-restart on changes)
+npm run dev
+```
+
+### Playing the Game
+1. Open browser to `http://localhost:3000`
+2. **Create Room** or **Join Room** with room code
+3. Wait in lobby for players (or play solo)
+4. Click **Ready** then **Start Game**
+5. Use **Arrow Keys** or **WASD** to move your paddle
+
+### Multiplayer
+- Share room code with friends (e.g., "ABC123")
+- Network URL: `http://[your-ip]:3000` (shown in server logs)
+- Up to 4 players per room
+- Multiple rooms can run simultaneously
+
+---
+
+## 📁 Architecture
 
 web-game multi-player
 A web-browser multiplayer game 

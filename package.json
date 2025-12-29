@@ -5,6 +5,8 @@
   "main": "server/index.js",
   "scripts": {
     "start": "node server/index.js",
+    "stop": "pkill -f 'node server/index.js' || true",
+    "restart": "npm run stop && sleep 1 && npm start",
     "dev": "nodemon server/index.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
