@@ -7,10 +7,12 @@ import { send } from '../network/socketClient.js';
 let currentScreen = 'menu'; // 'menu', 'create', 'join'
 
 export function showRoomScreen() {
+  console.log('[RoomScreen] Showing room screen...');
   hideAllScreens();
   document.getElementById('lobby').hidden = false;
 
   renderRoomMenu();
+  console.log('[RoomScreen] Room screen rendered');
 }
 
 function hideAllScreens() {

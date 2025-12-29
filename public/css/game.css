@@ -5,13 +5,20 @@
 
 body {
   margin: 0;
-  font-family: sans-serif;
+  font-family: 'Arial', sans-serif;
   background: #111;
   color: #fff;
   display: flex;
   justify-content: center;
   align-items: center;
-  height: 100vh;
+  min-height: 100vh;
+  padding: 20px;
+  box-sizing: border-box;
+}
+
+#game {
+  display: flex;
+  flex-direction: column;
 }
 
 /* Room Screen Styles */
@@ -19,6 +26,8 @@ body {
   text-align: center;
   max-width: 500px;
   padding: 20px;
+  position: relative;
+  z-index: 10;
 }
 
 #lobby h1 {
@@ -162,6 +171,14 @@ body {
   background: #555 !important;
 }
 
+#game[hidden] {
+  display: none !important;
+}
+
+#lobby[hidden] {
+  display: none !important;
+}
+
 #arena {
   position: relative;
   width: var(--arena-width);
@@ -191,8 +208,24 @@ body {
 
 #hud {
   display: flex;
-  justify-content: space-between;
-  margin-bottom: 10px;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 15px;
+  padding: 10px;
+  background: rgba(0, 0, 0, 0.5);
+  border-radius: 5px;
+}
+
+#timer {
+  font-size: 1.5em;
+  font-weight: bold;
+  text-align: center;
+}
+
+#scores {
+  font-size: 1.1em;
+  text-align: center;
+  line-height: 1.5;
 }
 
 #overlay {

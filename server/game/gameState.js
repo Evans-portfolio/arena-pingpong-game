@@ -61,6 +61,8 @@ class GameState {
       this.paddles.set(side, this.createPaddle(side));
     }
 
+    console.log('[GameState] Initialized paddles for sides:', Array.from(this.paddles.keys()));
+
     // Initialize all players
     const players = this.playerManager.getAllPlayers();
     for (const player of players) {
@@ -350,7 +352,7 @@ class GameState {
     if (!this.broadcastCount) this.broadcastCount = 0;
     this.broadcastCount++;
     if (this.broadcastCount % 60 === 0) {
-      console.log(`[GameState] Tick ${this.broadcastCount} - Ball: (${state.ball.x.toFixed(1)}, ${state.ball.y.toFixed(1)}) Velocity: (${state.ball.velocityX.toFixed(2)}, ${state.ball.velocityY.toFixed(2)}) Launched: ${this.ballLaunched}`);
+      console.log(`[GameState] Tick ${this.broadcastCount} - Ball: (${state.ball.x.toFixed(1)}, ${state.ball.y.toFixed(1)}) Paddles: [${Object.keys(state.paddles).join(', ')}]`);
     }
     this.websocketManager.broadcastToRoom(this.roomId, MessageType.GAME_STATE, state);
   }

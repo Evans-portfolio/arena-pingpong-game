@@ -7,6 +7,14 @@ const paddles = {
   bottom: document.querySelector('.paddle.bottom')
 };
 
+// Paddle colors for each side
+const paddleColors = {
+  left: 'linear-gradient(90deg, #00ff00, #00cc00)',   // Green
+  right: 'linear-gradient(90deg, #ff0000, #cc0000)',  // Red
+  top: 'linear-gradient(180deg, #0066ff, #0044cc)',   // Blue
+  bottom: 'linear-gradient(180deg, #ffaa00, #cc8800)' // Orange
+};
+
 export function render(state) {
   if (!state) return;
 
@@ -24,8 +32,16 @@ function renderBall(ballState) {
     `translate3d(${ballState.x}px, ${ballState.y}px, 0)`;
 }
 
+let renderCount = 0;
+
 function renderPaddles(paddleStates) {
   if (!paddleStates) return;
+
+  // Log every 60 frames (once per second at 60 FPS)
+  renderCount++;
+  if (renderCount % 60 === 0) {
+    console.log('[RenderSystem] Paddle states:', Object.keys(paddleStates));
+  }
 
   // Hide all paddles first
   Object.values(paddles).forEach(el => {
@@ -41,6 +57,9 @@ function renderPaddles(paddleStates) {
     el.style.width = `${p.width}px`;
     el.style.height = `${p.height}px`;
     el.style.transform = `translate3d(${p.x}px, ${p.y}px, 0)`;
+
+    // Color-code each paddle by side
+    el.style.background = paddleColors[side] || 'linear-gradient(#ccc, #999)';
   });
 }
 
@@ -52,11 +71,35 @@ function renderHUD(state) {
     timerEl.textContent = formatTime(state.timer);
   }
 
-  if (scoresEl && state.scores) {
-    const scores = Object.entries(state.scores)
-      .map(([s, v]) => `${s}: ${v}`)
-      .join(' | ');
-    scoresEl.textContent = scores;
+  if (scoresEl) {
+    // Show lives and scores for each active player
+    const playerStats = [];
+
+    if (state.lives && state.scores) {
+      // Create a map of side -> emoji
+      const sideEmojis = {
+        left: '🟢',
+        right: '🔴',
+        top: '🔵',
+        bottom: '🟠'
+      };
+
+      Object.keys(state.lives).forEach(side => {
+        const lives = state.lives[side] || 0;
+        const score = state.scores[side] || 0;
+        const emoji = sideEmojis[side] || '⚪';
+        const heartIcons = '❤️'.repeat(lives);
+
+        playerStats.push(`${emoji} ${side.toUpperCase()}: ${heartIcons} (${score}pts)`);
+      });
+    } else if (state.scores) {
+      // Fallback: just show scores
+      playerStats.push(
+        ...Object.entries(state.scores).map(([s, v]) => `${s}: ${v}`)
+      );
+    }
+
+    scoresEl.textContent = playerStats.join(' | ');
   }
 }
 
