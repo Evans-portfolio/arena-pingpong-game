@@ -99,4 +99,9 @@ function showNotification(message, type = 'info') {
   }, 3000);
 }
 
-startApp();
+// Wait for DOM to be ready before starting app
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', startApp);
+} else {
+  startApp();
+}

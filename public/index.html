@@ -11,9 +11,7 @@
 
 <div id="lobby">
   <h1>4-Player Pong</h1>
-  <input id="playerName" placeholder="Enter name" maxlength="20" />
-  <button id="joinBtn">Join Game</button>
-  <div id="lobbyStatus"></div>
+  <p style="text-align: center; color: var(--primary-color);">Connecting...</p>
 </div>
 
 <div id="game" hidden>
@@ -34,6 +32,18 @@
 
   <div id="overlay" hidden>
     <div id="overlayText"></div>
+  </div>
+</div>
+
+<div id="endScreen" hidden>
+  <div class="end-screen-content">
+    <h1 class="end-title">Game Over!</h1>
+    <div id="winnerDisplay"></div>
+    <div id="finalScores"></div>
+    <div class="end-actions">
+      <button id="playAgainBtn" class="action-btn primary">Play Again</button>
+      <button id="backToLobbyBtn" class="action-btn secondary">Back to Lobby</button>
+    </div>
   </div>
 </div>
 
