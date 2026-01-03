@@ -86,7 +86,11 @@ class SessionStateManager {
       return;
     }
 
-    console.log('[SessionState] Game paused by', pausedBy);
+    // MANDATORY FIX: Convert playerId to playerName for display
+    const player = this.playerManager.getPlayer(pausedBy);
+    const pausedByName = player ? player.name : 'A player';
+
+    console.log('[SessionState] Game paused by', pausedByName);
 
     this.state = SessionState.PAUSED;
     this.pauseTime = Date.now();
@@ -94,9 +98,9 @@ class SessionStateManager {
     // Stop game loop
     this.gameState.pause();
 
-    // Broadcast pause
+    // Broadcast pause with name instead of ID
     this.websocketManager.broadcastToRoom(this.roomId, MessageType.GAME_PAUSED, {
-      pausedBy
+      pausedBy: pausedByName
     });
   }
 
@@ -109,16 +113,20 @@ class SessionStateManager {
       return;
     }
 
-    console.log('[SessionState] Game resumed by', resumedBy);
+    // MANDATORY FIX: Convert playerId to playerName for display
+    const player = this.playerManager.getPlayer(resumedBy);
+    const resumedByName = player ? player.name : 'A player';
+
+    console.log('[SessionState] Game resumed by', resumedByName);
 
     this.state = SessionState.RUNNING;
 
     // Resume game loop
     this.gameState.resume();
 
-    // Broadcast resume
+    // Broadcast resume with name instead of ID
     this.websocketManager.broadcastToRoom(this.roomId, MessageType.GAME_RESUMED, {
-      resumedBy
+      resumedBy: resumedByName
     });
   }
 
@@ -134,7 +142,9 @@ class SessionStateManager {
     console.log('[SessionState] Game ended. Winner:', winnerId || 'None');
 
     this.state = SessionState.ENDED;
-    const duration = this.gameStartTime ? (Date.now() - this.gameStartTime) / 1000 : 0;
+    
+    // ACCURACY FIX: Use the authoritative timer to ignore countdown duration
+    const duration = this.gameState.timer.getElapsed();
 
     // Stop game loop
     this.gameState.stop();
@@ -146,7 +156,7 @@ class SessionStateManager {
     this.websocketManager.broadcastToRoom(this.roomId, MessageType.GAME_ENDED, {
       winner: winnerId,
       finalScores,
-      duration
+      duration: duration
     });
 
     // Reset for next game
@@ -211,16 +221,10 @@ class SessionStateManager {
    * Get game duration in seconds
    */
   getGameDuration() {
-    if (!this.gameStartTime) return 0;
-
-    if (this.state === SessionState.RUNNING) {
-      return (Date.now() - this.gameStartTime) / 1000;
-    } else if (this.state === SessionState.PAUSED && this.pauseTime) {
-      return (this.pauseTime - this.gameStartTime) / 1000;
-    }
-
-    return 0;
+    // Return high-precision timer instead of Date subtraction
+    return this.gameState.timer.getElapsed();
   }
 }
 
 module.exports = SessionStateManager;
+

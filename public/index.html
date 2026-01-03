@@ -30,6 +30,12 @@
     <div class="paddle bottom" data-side="bottom"></div>
   </div>
 
+  <div id="gameMenu" style="display: flex; gap: 15px; justify-content: center; margin-top: 20px; padding: 10px; background: rgba(0,0,0,0.4); border-radius: 12px; border: 1px solid rgba(0, 217, 255, 0.2);">
+    <button id="pauseBtn" class="menu-btn" style="margin: 0; flex: 1; background: linear-gradient(135deg, var(--warning-color), #ff8800);">Pause</button>
+    <button id="resumeBtn" class="menu-btn" style="margin: 0; flex: 1; background: linear-gradient(135deg, var(--success-color), #00cc66);">Resume</button>
+    <button id="quitBtn" class="menu-btn" style="margin: 0; flex: 1; background: linear-gradient(135deg, var(--danger-color), #cc0000);">Quit Match</button>
+  </div>
+
   <div id="overlay" hidden>
     <div id="overlayText"></div>
   </div>

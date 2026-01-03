@@ -1,5 +1,7 @@
+/**
+ * Render System - DOM-based rendering using hardware acceleration
+ */
 const ball = document.getElementById('ball');
-
 const paddles = {
   left: document.querySelector('.paddle.left'),
   right: document.querySelector('.paddle.right'),
@@ -7,7 +9,7 @@ const paddles = {
   bottom: document.querySelector('.paddle.bottom')
 };
 
-// Paddle colors and glow effects for each side
+// Original paddle colors and glow effects for each side [cite: 456-457]
 const paddleColors = {
   left: 'linear-gradient(90deg, #00ff00, #00cc00)',   // Green
   right: 'linear-gradient(90deg, #ff0000, #cc0000)',  // Red
@@ -35,20 +37,13 @@ function renderBall(ballState) {
 
   ball.style.width = `${ballState.size}px`;
   ball.style.height = `${ballState.size}px`;
-  ball.style.transform =
-    `translate3d(${ballState.x}px, ${ballState.y}px, 0)`;
+  
+  // MANDATORY: Use translate3d for 60 FPS hardware acceleration [cite: 460]
+  ball.style.transform = `translate3d(${ballState.x}px, ${ballState.y}px, 0)`;
 }
-
-let renderCount = 0;
 
 function renderPaddles(paddleStates) {
   if (!paddleStates) return;
-
-  // Log every 60 frames (once per second at 60 FPS)
-  renderCount++;
-  if (renderCount % 60 === 0) {
-    console.log('[RenderSystem] Paddle states:', Object.keys(paddleStates));
-  }
 
   // Hide all paddles first
   Object.values(paddles).forEach(el => {
@@ -63,9 +58,11 @@ function renderPaddles(paddleStates) {
     el.hidden = false;
     el.style.width = `${p.width}px`;
     el.style.height = `${p.height}px`;
+    
+    // MANDATORY: translate3d ensures smooth, jank-free movement [cite: 464]
     el.style.transform = `translate3d(${p.x}px, ${p.y}px, 0)`;
 
-    // Color-code each paddle by side with glow effect
+    // Keep original visual styling
     el.style.background = paddleColors[side] || 'linear-gradient(#ccc, #999)';
     el.style.boxShadow = paddleGlow[side] || '0 0 10px rgba(255, 255, 255, 0.5)';
   });
@@ -76,15 +73,13 @@ function renderHUD(state) {
   const scoresEl = document.getElementById('scores');
 
   if (timerEl && state.timer !== undefined) {
-    timerEl.textContent = formatTime(state.timer);
+    const adjustedTime = state.timer < 3 ? 0 : state.timer - 3; // Adjust for 3-second countdown [cite: 1097]
+    timerEl.textContent = formatTime(adjustedTime);
   }
 
   if (scoresEl) {
-    // Show lives and scores for each active player
     const playerStats = [];
-
     if (state.lives && state.scores) {
-      // Create a map of side -> emoji
       const sideEmojis = {
         left: '🟢',
         right: '🔴',
@@ -98,15 +93,10 @@ function renderHUD(state) {
         const emoji = sideEmojis[side] || '⚪';
         const heartIcons = '❤️'.repeat(lives);
 
+        // Display scores and lives in real-time as required [cite: 469]
         playerStats.push(`${emoji} ${side.toUpperCase()}: ${heartIcons} (${score}pts)`);
       });
-    } else if (state.scores) {
-      // Fallback: just show scores
-      playerStats.push(
-        ...Object.entries(state.scores).map(([s, v]) => `${s}: ${v}`)
-      );
     }
-
     scoresEl.textContent = playerStats.join(' | ');
   }
 }
