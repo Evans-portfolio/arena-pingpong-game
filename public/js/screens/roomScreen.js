@@ -3,6 +3,7 @@
  */
 
 import { send } from '../network/socketClient.js';
+import { enable } from '../systems/audioSystem.js';
 
 let currentScreen = 'mode'; // 'mode', 'menu', 'create', 'join', 'solo'
 
@@ -41,8 +42,14 @@ function renderModeSelection() {
     </div>
   `;
 
-  document.getElementById('soloModeBtn').onclick = showSoloSetup;
-  document.getElementById('multiplayerModeBtn').onclick = renderRoomMenu;
+  document.getElementById('soloModeBtn').onclick = () => {
+    enable(); // Enable audio on first user interaction
+    showSoloSetup();
+  };
+  document.getElementById('multiplayerModeBtn').onclick = () => {
+    enable(); // Enable audio on first user interaction
+    renderRoomMenu();
+  };
 }
 
 function showSoloSetup() {

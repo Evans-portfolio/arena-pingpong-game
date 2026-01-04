@@ -250,16 +250,31 @@ class GameState {
             // Handle paddle hit
             rulesEngine.processPaddleHit(players, collision.side);
             this.ball.lastContactTime = currentTime;
+            // Broadcast sound effect
+            this.websocketManager.broadcastToRoom(this.roomId, MessageType.PLAY_SOUND, { sound: 'paddleHit' });
             break;
 
           case 'wall':
             // Wall bounce (eliminated player side)
             this.ball.lastContactTime = currentTime;
+            // Broadcast sound effect
+            this.websocketManager.broadcastToRoom(this.roomId, MessageType.PLAY_SOUND, { sound: 'wallBounce' });
             break;
 
           case 'goal':
             // Process goal
-            rulesEngine.processGoal(players, collision.side, this.timer.getElapsed());
+            const goalResult = rulesEngine.processGoal(players, collision.side, this.timer.getElapsed());
+
+            // Broadcast sound effect based on result
+            if (goalResult && goalResult.eliminated) {
+              this.websocketManager.broadcastToRoom(this.roomId, MessageType.PLAY_SOUND, { sound: 'eliminated' });
+            } else if (goalResult && goalResult.shieldUsed) {
+              // Shield blocked the goal - different sound
+              this.websocketManager.broadcastToRoom(this.roomId, MessageType.PLAY_SOUND, { sound: 'paddleHit' });
+            } else {
+              // Regular life lost
+              this.websocketManager.broadcastToRoom(this.roomId, MessageType.PLAY_SOUND, { sound: 'lifeLost' });
+            }
 
             // Reset ball after goal
             physicsEngine.resetBall(this.ball, aliveSides, this.ballSpeedMultiplier);

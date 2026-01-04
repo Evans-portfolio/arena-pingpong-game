@@ -60,7 +60,8 @@ const MessageType = {
   GAME_ENDED: 'game_ended',
   MODE_SELECTED: 'mode_selected',
   ERROR: 'error',
-  RECONNECT_SUCCESS: 'reconnect_success'
+  RECONNECT_SUCCESS: 'reconnect_success',
+  PLAY_SOUND: 'play_sound' // Sound effect notification
 };
 
 const InputAction = {

@@ -1,6 +1,7 @@
 import { connectSocket } from './network/socketClient.js';
 import { initStateSync } from './network/stateSync.js';
 import { initScaler } from './utils/scaler.js';
+import { play, enable } from './systems/audioSystem.js';
 
 import { showRoomScreen, handleRoomList, handleRoomCreated, handleRoomJoined, handleRoomError } from './screens/roomScreen.js';
 import { showLobbyScreen } from './screens/lobbyScreen.js';
@@ -45,10 +46,12 @@ function handleMessage(msg) {
       break;
 
     case 'game_started':
+      play('gameStart');
       showGameScreen(socket, msg);
       break;
 
     case 'game_ended':
+      play('gameEnd');
       showEndScreen(msg);
       break;
 
@@ -62,6 +65,12 @@ function handleMessage(msg) {
 
     case 'player_quit':
       handlePlayerQuit(msg.payload);
+      break;
+
+    case 'play_sound':
+      if (msg.payload && msg.payload.sound) {
+        play(msg.payload.sound);
+      }
       break;
 
     case 'error':

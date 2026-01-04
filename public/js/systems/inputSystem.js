@@ -1,4 +1,5 @@
 import { send } from '../network/socketClient.js';
+import { play } from './audioSystem.js';
 
 const activeKeys = new Set();
 let currentAction = null; // Track current movement action to avoid spamming
@@ -14,6 +15,7 @@ function onKeyDown(e) {
 
   if (mapKey(e.code) === 'dash') {
     console.log('[Input] Triggering Dash');
+    play('dash'); // Play dash sound
     send('input', { action: 'dash', timestamp: performance.now() });
     currentAction = 'dash';
 

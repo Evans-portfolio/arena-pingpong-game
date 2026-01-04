@@ -1,3 +1,9 @@
+/**
+ * UI System - Status overlays and messages
+ */
+
+import { play } from './audioSystem.js';
+
 export function showOverlay(text, isCountdown = false) {
   const overlay = document.getElementById('overlay');
   const overlayText = document.getElementById('overlayText');
@@ -38,9 +44,11 @@ document.addEventListener('server-message', e => {
     const interval = setInterval(() => {
       if (count > 0) {
         showOverlay(count.toString(), true);
+        play('countdown'); // Play countdown beep
         count--;
       } else {
         showOverlay("GO!", true);
+        play('countdown'); // Final beep
         setTimeout(hideOverlay, 500);
         clearInterval(interval);
       }
