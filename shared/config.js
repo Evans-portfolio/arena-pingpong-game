@@ -58,7 +58,7 @@ const config = {
   POWERUP_MAX_LIVES: 5, // Maximum lives after extra life power-up
 
   // Session
-  MIN_PLAYERS_TO_START: 2, // Minimum 2 players required (per task requirements)
+  MIN_PLAYERS_TO_START: 1, // Allow solo play (1 player) or multiplayer (2-4 players)
   MAX_NAME_LENGTH: 20,
   RECONNECT_TIMEOUT: 30000, // 30 seconds
 
