@@ -1,5 +1,5 @@
 /**
- * Simple FPS Counter
+ * FPS Counter
  */
 export class FpsCounter {
     constructor() {

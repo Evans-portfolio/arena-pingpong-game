@@ -31,8 +31,8 @@ const config = {
   PADDLE_SPEED: 7,
   PADDLE_EDGE_MARGIN: 30, // Distance from arena edge (Increased for visual uniformity)
   DASH_SPEED_MULTIPLIER: 2, // 2x speed during dash
-  DASH_DURATION: 500, // Dash lasts 0.5 seconds (ms)
-  DASH_COOLDOWN: 2000, // 2 second cooldown after dash (ms)
+  DASH_DURATION: 300, // Dash lasts 0.3 seconds (ms)
+  DASH_COOLDOWN: 3000, // 3 second cooldown after dash (ms)
 
   // Game Rules
   MAX_PLAYERS: 4,
