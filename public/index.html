@@ -1,70 +1,79 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>4-Player Pong</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎮</text></svg>">
+  <link rel="icon"
+    href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎮</text></svg>">
   <link rel="stylesheet" href="css/game.css" />
 </head>
+
 <body>
 
-<div id="lobby">
-  <h1>4-Player Pong</h1>
-  <p style="text-align: center; color: var(--primary-color);">Connecting...</p>
-</div>
-
-<div id="game" hidden>
-  <div id="hud">
-    <div id="timer">0:00</div>
-    <div id="scores"></div>
+  <div id="lobby">
+    <h1>4-Player Pong</h1>
+    <p style="text-align: center; color: var(--primary-color);">Connecting...</p>
   </div>
 
-  <div id="arena">
-    <div class="center-circle"></div>
-    <div id="ball"></div>
+  <div id="game" hidden>
+    <div id="hud">
+      <div id="timer">0:00</div>
+      <div id="scores"></div>
+    </div>
 
-    <div class="paddle left" data-side="left"></div>
-    <div class="paddle right" data-side="right"></div>
-    <div class="paddle top" data-side="top"></div>
-    <div class="paddle bottom" data-side="bottom"></div>
-  </div>
+    <div id="arena">
+      <div class="center-circle"></div>
+      <div id="ball"></div>
+
+      <div class="paddle left" data-side="left"></div>
+      <div class="paddle right" data-side="right"></div>
+      <div class="paddle top" data-side="top"></div>
+      <div class="paddle bottom" data-side="bottom"></div>
+    </div>
 
 
 
-  <div id="overlay" hidden>
-    <div id="overlayText"></div>
-  </div>
+    <div id="overlay" hidden>
+      <div id="overlayText"></div>
+    </div>
 
-  <!-- Pause Menu Overlay -->
-  <div id="pauseMenu" class="pause-overlay" hidden>
-    <div class="pause-menu-content">
-      <h2 class="pause-title">⏸️ GAME PAUSED</h2>
-      <p class="paused-by">Paused by: <span id="pauserName">Unknown</span></p>
-      <div class="pause-actions">
-        <button id="resumeMenuBtn" class="pause-btn primary">▶️ Resume Game</button>
-        <button id="quitMenuBtn" class="pause-btn danger">🚪 Quit Game</button>
+    <div id="controlsHint">
+      <span class="key-badge">ARROWS / WASD</span> Move &nbsp;&bull;&nbsp; <span class="key-badge">SPACE</span> Dash
+      &nbsp;&bull;&nbsp; <span class="key-badge">ESC</span> Pause
+    </div>
+
+    <!-- Pause Menu Overlay -->
+    <div id="pauseMenu" class="pause-overlay" hidden>
+      <div class="pause-menu-content">
+        <h2 class="pause-title">⏸️ GAME PAUSED</h2>
+        <p class="paused-by">Paused by: <span id="pauserName">Unknown</span></p>
+        <div class="pause-actions">
+          <button id="resumeMenuBtn" class="pause-btn primary">▶️ Resume Game</button>
+          <button id="quitMenuBtn" class="pause-btn danger">🚪 Quit Game</button>
+        </div>
+        <p class="pause-hint" id="pauseHint">Only the player who paused can resume</p>
       </div>
-      <p class="pause-hint" id="pauseHint">Only the player who paused can resume</p>
     </div>
   </div>
-</div>
 
-<!-- Toast Notifications -->
-<div id="toastContainer"></div>
+  <!-- Toast Notifications -->
+  <div id="toastContainer"></div>
 
-<div id="endScreen" hidden>
-  <div class="end-screen-content">
-    <h1 class="end-title">Game Over!</h1>
-    <div id="winnerDisplay"></div>
-    <div id="finalScores"></div>
-    <div class="end-actions">
-      <button id="playAgainBtn" class="action-btn primary">Play Again</button>
-      <button id="backToLobbyBtn" class="action-btn secondary">Back to Lobby</button>
+  <div id="endScreen" hidden>
+    <div class="end-screen-content">
+      <h1 class="end-title">Game Over!</h1>
+      <div id="winnerDisplay"></div>
+      <div id="finalScores"></div>
+      <div class="end-actions">
+        <button id="playAgainBtn" class="action-btn primary">Play Again</button>
+        <button id="backToLobbyBtn" class="action-btn secondary">Back to Lobby</button>
+      </div>
     </div>
   </div>
-</div>
 
-<script type="module" src="js/app.js"></script>
+  <script type="module" src="js/app.js"></script>
 </body>
+
 </html>

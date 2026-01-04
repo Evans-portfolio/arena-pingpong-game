@@ -43,6 +43,7 @@ body {
     opacity: 0;
     transform: translateY(20px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -68,6 +69,7 @@ body {
     opacity: 0;
     transform: translateY(30px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -87,9 +89,12 @@ body {
 }
 
 @keyframes titleGlow {
-  0%, 100% {
+
+  0%,
+  100% {
     filter: brightness(1);
   }
+
   50% {
     filter: brightness(1.2);
   }
@@ -245,6 +250,7 @@ body {
     opacity: 0;
     transform: translateX(-10px);
   }
+
   to {
     opacity: 1;
     transform: translateX(0);
@@ -524,6 +530,33 @@ body {
   gap: 15px;
 }
 
+#controlsHint {
+  /* Position relative to flow instead of absolute to avoid overlap */
+  margin-top: 15px;
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 0.9em;
+  font-family: 'Segoe UI', sans-serif;
+  pointer-events: none;
+  background: rgba(0, 0, 0, 0.3);
+  padding: 8px 16px;
+  border-radius: 20px;
+  backdrop-filter: blur(2px);
+  white-space: nowrap;
+  align-self: center;
+  /* Center in flex container */
+}
+
+.key-badge {
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-weight: 700;
+  font-size: 0.85em;
+  margin-right: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
 /* ===== OVERLAY ===== */
 #overlay {
   position: absolute;
@@ -592,6 +625,7 @@ body {
     opacity: 0;
     transform: translateX(100px);
   }
+
   to {
     opacity: 1;
     transform: translateX(0);
@@ -603,6 +637,7 @@ body {
     opacity: 1;
     transform: translateX(0);
   }
+
   to {
     opacity: 0;
     transform: translateX(100px);
@@ -683,8 +718,15 @@ body {
 }
 
 @keyframes bounce {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-15px); }
+
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-15px);
+  }
 }
 
 .winner-text {
@@ -968,7 +1010,7 @@ body {
   border-radius: 20px;
   padding: 40px 60px;
   text-align: center;
-  box-shadow: 
+  box-shadow:
     0 0 40px rgba(0, 217, 255, 0.3),
     0 20px 60px rgba(0, 0, 0, 0.5);
   animation: slideDown 0.3s ease;
@@ -981,6 +1023,7 @@ body {
     opacity: 0;
     transform: translateY(-50px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -1079,7 +1122,7 @@ body {
   border-radius: 12px;
   padding: 15px 20px;
   min-width: 280px;
-  box-shadow: 
+  box-shadow:
     0 0 20px rgba(0, 217, 255, 0.3),
     0 4px 15px rgba(0, 0, 0, 0.3);
   animation: slideInRight 0.3s ease;
@@ -1094,6 +1137,7 @@ body {
     opacity: 0;
     transform: translateX(100%);
   }
+
   to {
     opacity: 1;
     transform: translateX(0);
@@ -1175,9 +1219,9 @@ body {
 }
 
 .player-stats {
-    display: inline-flex;
-    align-items: center;
-    white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
 }
 
 /* Grid mode for 3+ players */
