@@ -118,7 +118,17 @@ function renderHUD(state) {
         const lives = state.lives[side] || 0;
         const score = state.scores[side] || 0;
         const color = sideColors[side] || '#ffffff';
-        const heartIcons = '❤️'.repeat(lives);
+        const maxLives = 5; // From config.INITIAL_LIVES
+
+        // Create lives dots
+        let livesDots = '';
+        for (let i = 0; i < maxLives; i++) {
+          if (i < lives) {
+            livesDots += '●';
+          } else {
+            livesDots += '○';
+          }
+        }
 
         // Use name if available, otherwise just Side
         const name = playerNames[side] ? playerNames[side] : side.toUpperCase();
@@ -148,8 +158,8 @@ function renderHUD(state) {
         dot.style.backgroundColor = color;
         dot.style.color = color; // For box-shadow
 
-        // Create text
-        const text = document.createTextNode(`${label}: ${heartIcons} (${score}pts)`);
+        // Create text with dots indicator
+        const text = document.createTextNode(`${label}: ${livesDots} (${score}pts)`);
 
         container.appendChild(dot);
         container.appendChild(text);

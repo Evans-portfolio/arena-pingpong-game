@@ -1019,6 +1019,41 @@ body {
 .lives-cell {
   font-size: 0.9em;
   white-space: nowrap;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.lives-indicator {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.life-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+  transition: all 0.3s ease;
+  box-shadow: 0 0 4px rgba(0, 0, 0, 0.3);
+}
+
+.life-dot.active {
+  background: linear-gradient(135deg, #00ff88, #00cc66);
+  box-shadow: 0 0 8px rgba(0, 255, 136, 0.6), 0 0 4px rgba(0, 0, 0, 0.3);
+}
+
+.life-dot.lost {
+  background: linear-gradient(135deg, #444, #222);
+  box-shadow: 0 0 2px rgba(0, 0, 0, 0.5);
+}
+
+.lives-count {
+  font-size: 0.85em;
+  color: rgba(255, 255, 255, 0.7);
+  font-weight: 600;
 }
 
 .score-cell {

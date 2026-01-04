@@ -73,14 +73,29 @@ export function showEndScreen(data) {
               const place = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `${index + 1}.`;
               const playerName = player.username || player.name;
               const isWinner = playerName === winnerName;
-              const hearts = '❤️'.repeat(player.lives || 0);
+              const livesCount = player.lives || 0;
+              const maxLives = 5; // From config.INITIAL_LIVES
+
+              // Create lives dots indicator
+              let livesDots = '';
+              for (let i = 0; i < maxLives; i++) {
+                if (i < livesCount) {
+                  livesDots += '<span class="life-dot active"></span>';
+                } else {
+                  livesDots += '<span class="life-dot lost"></span>';
+                }
+              }
+
               const survivalTime = formatTime(player.survivalTime);
-              
+
               return `
                 <tr class="${isWinner ? 'winner-row' : ''}">
                   <td class="place-cell">${place}</td>
                   <td class="player-cell">${playerName}</td>
-                  <td class="lives-cell">${hearts || '💀'} (${player.lives || 0})</td>
+                  <td class="lives-cell">
+                    <div class="lives-indicator">${livesDots}</div>
+                    <span class="lives-count">${livesCount}/${maxLives}</span>
+                  </td>
                   <td class="score-cell">${player.score || 0} pts</td>
                   <td class="time-cell">${survivalTime}</td>
                 </tr>
