@@ -4,14 +4,14 @@
 
 import { send } from '../network/socketClient.js';
 
-let currentScreen = 'menu'; // 'menu', 'create', 'join'
+let currentScreen = 'mode'; // 'mode', 'menu', 'create', 'join', 'solo'
 
 export function showRoomScreen() {
   console.log('[RoomScreen] Showing room screen...');
   hideAllScreens();
   document.getElementById('lobby').hidden = false;
 
-  renderRoomMenu();
+  renderModeSelection();
   console.log('[RoomScreen] Room screen rendered');
 }
 
@@ -20,14 +20,73 @@ function hideAllScreens() {
   document.getElementById('game').hidden = true;
 }
 
-function renderRoomMenu() {
+function renderModeSelection() {
   const lobbyDiv = document.getElementById('lobby');
   lobbyDiv.innerHTML = `
     <h1>4-Player Pong</h1>
+    <div class="mode-selection">
+      <h2>Choose Game Mode</h2>
+      <div class="mode-buttons">
+        <button id="soloModeBtn" class="menu-btn mode-btn solo-mode-btn">
+          <span class="mode-icon">🎯</span>
+          <span class="mode-title">Solo Play</span>
+          <span class="mode-desc">Practice alone and improve your skills</span>
+        </button>
+        <button id="multiplayerModeBtn" class="menu-btn mode-btn multiplayer-mode-btn">
+          <span class="mode-icon">👥</span>
+          <span class="mode-title">Multiplayer</span>
+          <span class="mode-desc">Play with friends online</span>
+        </button>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('soloModeBtn').onclick = showSoloSetup;
+  document.getElementById('multiplayerModeBtn').onclick = renderRoomMenu;
+}
+
+function showSoloSetup() {
+  currentScreen = 'solo';
+  const lobbyDiv = document.getElementById('lobby');
+  lobbyDiv.innerHTML = `
+    <h1>Solo Play</h1>
+    <div id="soloSetup">
+      <div class="solo-info">
+        <p>🎯 <strong>Solo Mode</strong></p>
+        <p>Control your paddle and survive as long as possible!</p>
+        <p>Try to get the highest score before running out of lives.</p>
+      </div>
+      <input id="playerName" type="text" placeholder="Enter your name" maxlength="20" />
+      <button id="startSoloBtn" class="menu-btn solo-btn">🎮 Start Solo Game</button>
+      <button id="backBtn" class="menu-btn">Back</button>
+    </div>
+  `;
+
+  document.getElementById('startSoloBtn').onclick = () => {
+    const playerName = document.getElementById('playerName').value.trim();
+
+    if (!playerName) {
+      alert('Please enter your name');
+      return;
+    }
+
+    // Create a solo room
+    send('create_room', { playerName, roomName: 'Solo Game' });
+  };
+
+  document.getElementById('backBtn').onclick = renderModeSelection;
+}
+
+function renderRoomMenu() {
+  currentScreen = 'menu';
+  const lobbyDiv = document.getElementById('lobby');
+  lobbyDiv.innerHTML = `
+    <h1>Multiplayer</h1>
     <div id="roomMenu">
       <button id="createRoomBtn" class="menu-btn">Create Room</button>
       <button id="joinRoomBtn" class="menu-btn">Join Room</button>
       <button id="refreshRoomsBtn" class="menu-btn">Browse Rooms</button>
+      <button id="backBtn" class="menu-btn">Back</button>
     </div>
     <div id="roomContent"></div>
   `;
@@ -35,6 +94,7 @@ function renderRoomMenu() {
   document.getElementById('createRoomBtn').onclick = showCreateRoom;
   document.getElementById('joinRoomBtn').onclick = showJoinRoom;
   document.getElementById('refreshRoomsBtn').onclick = showBrowseRooms;
+  document.getElementById('backBtn').onclick = renderModeSelection;
 }
 
 function showCreateRoom() {

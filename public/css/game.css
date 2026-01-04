@@ -189,6 +189,76 @@ body {
   color: rgba(255, 255, 255, 0.4);
 }
 
+/* Mode Selection Styles */
+.mode-selection {
+  text-align: center;
+  margin: 20px 0;
+}
+
+.mode-selection h2 {
+  font-size: 1.8em;
+  margin-bottom: 30px;
+  color: var(--primary-color);
+}
+
+.mode-buttons {
+  display: flex;
+  gap: 20px;
+  flex-direction: column;
+}
+
+.mode-btn {
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  padding: 30px 20px !important;
+  min-height: 150px;
+  transition: all 0.3s ease;
+}
+
+.mode-btn:hover {
+  transform: translateY(-5px) !important;
+  box-shadow: 0 10px 30px rgba(0, 217, 255, 0.4) !important;
+}
+
+.mode-icon {
+  font-size: 3em;
+  margin-bottom: 15px;
+  display: block;
+}
+
+.mode-title {
+  font-size: 1.5em;
+  font-weight: 700;
+  display: block;
+  margin-bottom: 10px;
+}
+
+.mode-desc {
+  font-size: 0.9em;
+  opacity: 0.8;
+  display: block;
+  font-weight: 400;
+}
+
+.solo-mode-btn {
+  background: linear-gradient(135deg, #00ff88, #00cc66) !important;
+}
+
+.solo-mode-btn:hover {
+  background: linear-gradient(135deg, #00ffaa, #00dd77) !important;
+  box-shadow: 0 10px 30px rgba(0, 255, 136, 0.5) !important;
+}
+
+.multiplayer-mode-btn {
+  background: linear-gradient(135deg, #00d9ff, #0088ff) !important;
+}
+
+.multiplayer-mode-btn:hover {
+  background: linear-gradient(135deg, #00eeff, #0099ff) !important;
+  box-shadow: 0 10px 30px rgba(0, 217, 255, 0.5) !important;
+}
+
 #roomContent {
   margin-top: 30px;
   animation: fadeIn 0.5s ease;
