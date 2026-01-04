@@ -76,6 +76,10 @@ class MessageRouter {
           this.handleUpdateSettings(room, playerId, payload);
           break;
 
+        case MessageType.READY_FOR_REMATCH:
+          this.handleReadyForRematch(room, playerId);
+          break;
+
         default:
           console.warn(`[MessageRouter] Unknown message type: ${type}`);
           websocketManager.sendError(playerId, 'UNKNOWN_MESSAGE', `Unknown message type: ${type}`);
@@ -141,19 +145,14 @@ class MessageRouter {
   }
 
   handlePauseGame(room, playerId) {
-    // Only host can pause
-    if (room.hostPlayerId !== playerId) {
-      websocketManager.sendError(playerId, 'NOT_HOST', 'Only the host can pause the game');
-      return;
-    }
-
+    // Any player can pause
     room.sessionState.pauseGame(playerId);
   }
 
   handleResumeGame(room, playerId) {
-    // Only host can resume
-    if (room.hostPlayerId !== playerId) {
-      websocketManager.sendError(playerId, 'NOT_HOST', 'Only the host can resume the game');
+    // Only the player who paused can resume
+    if (room.sessionState.pausedBy !== playerId) {
+      websocketManager.sendError(playerId, 'NOT_PAUSER', 'Only the player who paused can resume');
       return;
     }
 
@@ -161,13 +160,51 @@ class MessageRouter {
   }
 
   handleQuitGame(room, playerId) {
-    // Only host can quit
-    if (room.hostPlayerId !== playerId) {
-      websocketManager.sendError(playerId, 'NOT_HOST', 'Only the host can quit the game');
-      return;
+    // Get player name for broadcast
+    const player = room.playerManager.getPlayer(playerId);
+    const playerName = player ? player.name : 'A player';
+
+    console.log(`[MessageRouter] ${playerName} quitting game`);
+
+    // Eliminate player (burn all lives)
+    if (player) {
+      player.lives = 0;
+      player.eliminated = true;
+      player.survivalTime = room.gameState.timer.getElapsed();
     }
 
-    room.sessionState.endGame(null); // No winner, just quit
+    // Broadcast quit message
+    room.websocketManager.broadcastToRoom(room.roomId, 'player_quit', {
+      playerId,
+      playerName
+    });
+
+    // If this was the host, transfer host to another player
+    if (room.hostPlayerId === playerId) {
+      const remainingPlayers = room.playerManager.getAllPlayers().filter(p => !p.eliminated && p.id !== playerId);
+      if (remainingPlayers.length > 0) {
+        room.hostPlayerId = remainingPlayers[0].id;
+        room.lobbyManager.hostId = remainingPlayers[0].id;
+        console.log(`[MessageRouter] Host transferred to ${remainingPlayers[0].name}`);
+      }
+    }
+
+    // If paused by this player, auto-resume
+    if (room.sessionState.pausedBy === playerId && room.sessionState.isPaused()) {
+      console.log(`[MessageRouter] Auto-resuming game (pauser quit)`);
+      room.sessionState.state = 'running';
+      room.sessionState.pausedBy = null;
+      room.gameState.resume();
+      room.websocketManager.broadcastToRoom(room.roomId, 'game_resumed', {
+        resumedBy: 'System (pauser quit)'
+      });
+    }
+
+    // Check if game should end (only 1 or 0 players left)
+    const alivePlayers = room.playerManager.getAllPlayers().filter(p => !p.eliminated);
+    if (alivePlayers.length <= 1) {
+      room.gameState.endGame();
+    }
   }
 
   handleLeave(room, playerId) {
@@ -205,6 +242,19 @@ class MessageRouter {
         room.updateSetting('timeLimit', timeLimit);
       }
     }
+  }
+
+  handleReadyForRematch(room, playerId) {
+    console.log(`[MessageRouter] Player ${playerId} ready for rematch in room ${room.roomId}`);
+
+    // Reset room for rematch
+    room.resetForRematch();
+
+    // Mark player as ready
+    room.lobbyManager.setPlayerReady(playerId, true);
+
+    // Broadcast lobby update to all players
+    room.lobbyManager.broadcastLobbyUpdate();
   }
 }
 

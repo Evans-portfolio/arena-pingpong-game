@@ -24,6 +24,13 @@ const paddleGlow = {
   bottom: '0 0 20px rgba(255, 170, 0, 0.8), 0 0 40px rgba(255, 170, 0, 0.4)'
 };
 
+let playerNames = {};
+
+export function setPlayerNames(names) {
+  playerNames = names || {};
+  console.log('[RenderSystem] Player names updated:', playerNames);
+}
+
 export function render(state) {
   if (!state) return;
 
@@ -37,9 +44,14 @@ function renderBall(ballState) {
 
   ball.style.width = `${ballState.size}px`;
   ball.style.height = `${ballState.size}px`;
-  
+
+  // Physics uses center coordinates, but DOM uses top-left.
+  // We must subtract half the size to center the visual ball.
+  const visualX = ballState.x - (ballState.size / 2);
+  const visualY = ballState.y - (ballState.size / 2);
+
   // MANDATORY: Use translate3d for 60 FPS hardware acceleration [cite: 460]
-  ball.style.transform = `translate3d(${ballState.x}px, ${ballState.y}px, 0)`;
+  ball.style.transform = `translate3d(${visualX}px, ${visualY}px, 0)`;
 }
 
 function renderPaddles(paddleStates) {
@@ -58,7 +70,7 @@ function renderPaddles(paddleStates) {
     el.hidden = false;
     el.style.width = `${p.width}px`;
     el.style.height = `${p.height}px`;
-    
+
     // MANDATORY: translate3d ensures smooth, jank-free movement [cite: 464]
     el.style.transform = `translate3d(${p.x}px, ${p.y}px, 0)`;
 
@@ -78,26 +90,72 @@ function renderHUD(state) {
   }
 
   if (scoresEl) {
-    const playerStats = [];
     if (state.lives && state.scores) {
-      const sideEmojis = {
-        left: '🟢',
-        right: '🔴',
-        top: '🔵',
-        bottom: '🟠'
+      // Map side names to specific CSS colors to match paddles exactly
+      const sideColors = {
+        left: '#00ff00',   // Green
+        right: '#ff0000',  // Red
+        top: '#0066ff',    // Blue
+        bottom: '#ffaa00' // Orange
       };
 
-      Object.keys(state.lives).forEach(side => {
+      scoresEl.innerHTML = ''; // Clear previous text
+
+      const playerKeys = Object.keys(state.lives);
+      const playerCount = playerKeys.length;
+
+      // Define standard order for grid: Left, Right, Top, Bottom
+      const order = ['left', 'right', 'top', 'bottom'];
+      playerKeys.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+
+      if (playerCount > 2) {
+        scoresEl.classList.add('grid-mode');
+      } else {
+        scoresEl.classList.remove('grid-mode');
+      }
+
+      playerKeys.forEach((side, index) => {
         const lives = state.lives[side] || 0;
         const score = state.scores[side] || 0;
-        const emoji = sideEmojis[side] || '⚪';
+        const color = sideColors[side] || '#ffffff';
         const heartIcons = '❤️'.repeat(lives);
 
-        // Display scores and lives in real-time as required [cite: 469]
-        playerStats.push(`${emoji} ${side.toUpperCase()}: ${heartIcons} (${score}pts)`);
+        // Use name if available, otherwise just Side
+        const name = playerNames[side] ? playerNames[side] : side.toUpperCase();
+        const sideName = side.toUpperCase();
+
+        let label = name;
+        if (name !== sideName) {
+          label = `${name} (${sideName})`;
+        }
+
+        // Create container
+        const container = document.createElement('span');
+        container.className = 'player-stats';
+
+        // Add separator only if NOT in grid mode
+        if (playerCount <= 2 && index > 0) {
+          const separator = document.createElement('span');
+          separator.textContent = ' | ';
+          separator.style.margin = '0 10px';
+          separator.style.color = '#555';
+          scoresEl.appendChild(separator);
+        }
+
+        // Create dot
+        const dot = document.createElement('span');
+        dot.className = 'player-dot';
+        dot.style.backgroundColor = color;
+        dot.style.color = color; // For box-shadow
+
+        // Create text
+        const text = document.createTextNode(`${label}: ${heartIcons} (${score}pts)`);
+
+        container.appendChild(dot);
+        container.appendChild(text);
+        scoresEl.appendChild(container);
       });
     }
-    scoresEl.textContent = playerStats.join(' | ');
   }
 }
 

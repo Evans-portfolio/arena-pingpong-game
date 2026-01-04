@@ -4,32 +4,47 @@
 import { startGameLoop } from '../systems/gameLoop.js';
 import { initInput } from '../systems/inputSystem.js';
 import { send } from '../network/socketClient.js';
+import { initPauseMenu } from './pauseMenu.js';
 
-export function showGameScreen() {
-  console.log('[GameScreen] Transitioning to game view');
-  
+import { setPlayerNames } from '../systems/renderSystem.js';
+
+export function showGameScreen(socket, msg) {
+  console.log('[GameScreen] Transitioning to game view', msg);
+
+  if (msg && msg.payload && msg.payload.players) {
+    setPlayerNames(msg.payload.players);
+  }
+
   // Hide lobby, show game 
   document.getElementById('lobby').hidden = true;
   document.getElementById('game').hidden = false;
-  
-  // Initialize core systems [cite: 346]
+
+  // Ensure pause menu is hidden on game start
+  const pauseMenu = document.getElementById('pauseMenu');
+  if (pauseMenu) {
+    pauseMenu.hidden = true;
+  }
+
+  // Initialize core systems
   startGameLoop();
   initInput();
 
-  // MANDATORY: Setup Menu Controls (Pause, Resume, Quit)
-  // These allow the host to control the game state [cite: 827-829, 844-846]
+  // Initialize pause menu system with current player ID
+  const currentPlayerId = localStorage.getItem('currentPlayerId');
+  initPauseMenu(currentPlayerId);
+
+  // Setup old menu controls (kept for compatibility)
   const pauseBtn = document.getElementById('pauseBtn');
   const resumeBtn = document.getElementById('resumeBtn');
   const quitBtn = document.getElementById('quitBtn');
 
-  // Assign handlers with safety checks to ensure elements exist in the DOM
   if (pauseBtn) {
     pauseBtn.onclick = () => {
       console.log('[GameScreen] Sending Pause request');
       send('pause_game');
     };
   }
-  
+
   if (resumeBtn) {
     resumeBtn.onclick = () => {
       console.log('[GameScreen] Sending Resume request');
@@ -39,7 +54,6 @@ export function showGameScreen() {
 
   if (quitBtn) {
     quitBtn.onclick = () => {
-      // Adding a confirmation makes the "Quit" action safer for the host
       if (confirm("Are you sure you want to quit the match?")) {
         console.log('[GameScreen] Sending Quit request');
         send('quit_game');

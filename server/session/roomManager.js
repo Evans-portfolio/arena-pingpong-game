@@ -8,6 +8,7 @@ const LobbyManager = require('./lobbyManager');
 const SessionStateManager = require('./sessionState');
 const PlayerManager = require('./playerManager');
 const GameState = require('../game/gameState');
+const { SessionState } = require('../../shared/enums');
 
 class Room {
   constructor(roomId, hostPlayerId, hostPlayerName, roomName, websocketManager) {
@@ -105,6 +106,30 @@ class Room {
 
   getSettings() {
     return { ...this.settings };
+  }
+
+  /**
+   * Reset room for rematch after game ends
+   * Keeps all players, returns to WAITING state
+   */
+  resetForRematch() {
+    console.log(`[Room ${this.roomId}] Resetting for rematch`);
+
+    // Reset session state to WAITING
+    this.sessionState.state = SessionState.WAITING;
+
+    // Create new game state
+    this.gameState = new GameState();
+    this.gameState.setDependencies(this.websocketManager, this.playerManager, this.roomId);
+
+    // Re-link sessionState with new gameState
+    this.sessionState.gameState = this.gameState;
+
+    // Reset lobby state - set host as ready automatically
+    this.lobbyManager.resetReadyPlayers();
+    this.lobbyManager.setPlayerReady(this.hostPlayerId, true);
+
+    console.log(`[Room ${this.roomId}] Rematch ready - players remain in room`);
   }
 }
 

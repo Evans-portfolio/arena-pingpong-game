@@ -128,7 +128,7 @@ function renderLobby(data) {
   if (timeLimitSelect) {
     timeLimitSelect.onchange = (e) => {
       const value = parseInt(e.target.value);
-      const text = value === 0 ? 'None' : `${Math.floor(value/60)} Min`;
+      const text = value === 0 ? 'None' : `${Math.floor(value / 60)} Min`;
       document.getElementById('timeLimitValue').textContent = text;
       send('update_settings', { timeLimit: value });
     };

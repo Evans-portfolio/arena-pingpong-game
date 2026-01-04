@@ -381,7 +381,9 @@ class GameState {
    */
   endGame() {
     const players = this.playerManager.getAllPlayers();
-    const winnerData = rulesEngine.determineWinner(players, this.timer.getElapsed());
+    // Get time BEFORE it could be reset by sessionState.stop()
+    const gameDuration = this.timer.getElapsed();
+    const winnerData = rulesEngine.determineWinner(players, gameDuration);
 
     console.log('[GameState] Game ended. Winner:', winnerData.winner ? winnerData.winner.playerName : 'None');
 
@@ -399,6 +401,7 @@ class GameState {
     this.stop();
 
     const players = this.playerManager.getAllPlayers();
+    const gameDuration = this.timer.getElapsed();
 
     // Sort players by score (descending), then by lives if tied
     const sortedPlayers = [...players].sort((a, b) => {
@@ -417,16 +420,17 @@ class GameState {
       reason: 'time_limit',
       winner: winner ? {
         id: winner.id,
-        name: winner.name,
+        username: winner.name,
         score: winner.score,
-        lives: winner.lives
+        lives: winner.lives,
+        survivalTime: gameDuration
       } : null,
       finalScores: players.map(p => ({
         id: p.id,
-        name: p.name,
+        username: p.name,
         score: p.score,
         lives: p.lives,
-        side: p.side
+        survivalTime: p.survivalTime || gameDuration
       }))
     });
   }
@@ -436,8 +440,12 @@ class GameState {
    */
   getState() {
     const paddlesObj = {};
+    // Only include paddles of non-eliminated players
     for (const [side, paddle] of this.paddles.entries()) {
-      paddlesObj[side] = { ...paddle };
+      const player = this.playerManager.getPlayerBySide(side);
+      if (player && !player.eliminated) {
+        paddlesObj[side] = { ...paddle };
+      }
     }
 
     return {

@@ -196,6 +196,17 @@ class LobbyManager {
     // Broadcast update
     this.broadcastLobbyUpdate();
   }
+
+  /**
+   * Reset ready players (for rematch)
+   * Keeps players in lobby, clears ready status
+   */
+  resetReadyPlayers() {
+    const players = this.playerManager.getAllPlayers();
+    players.forEach(p => {
+      this.playerManager.setReady(p.id, false);
+    });
+  }
 }
 
 module.exports = LobbyManager;

@@ -1,15 +1,18 @@
 import { connectSocket } from './network/socketClient.js';
 import { initStateSync } from './network/stateSync.js';
+import { initScaler } from './utils/scaler.js';
 
 import { showRoomScreen, handleRoomList, handleRoomCreated, handleRoomJoined, handleRoomError } from './screens/roomScreen.js';
 import { showLobbyScreen } from './screens/lobbyScreen.js';
 import { showGameScreen } from './screens/gameScreen.js';
 import { showEndScreen } from './screens/endScreen.js';
+import { showPauseMenu, hidePauseMenu, showToast } from './screens/pauseMenu.js';
 
 let socket;
 
 export function startApp() {
   console.log('[App] Starting application...');
+  initScaler(); // Init dynamic scaling
   socket = connectSocket(handleMessage);
   initStateSync();
 
@@ -49,10 +52,60 @@ function handleMessage(msg) {
       showEndScreen(msg);
       break;
 
+    case 'game_paused':
+      handleGamePaused(msg.payload);
+      break;
+
+    case 'game_resumed':
+      handleGameResumed(msg.payload);
+      break;
+
+    case 'player_quit':
+      handlePlayerQuit(msg.payload);
+      break;
+
     case 'error':
       handleRoomError(msg.payload);
       break;
   }
+}
+
+function handleGamePaused(payload) {
+  const { pausedBy, pausedById } = payload;
+  console.log('[App] game_paused received:', payload);
+
+  // Validate that we have pausedById
+  if (!pausedById) {
+    console.warn('[App] game_paused received without pausedById - ignoring');
+    return;
+  }
+
+  console.log('[App] Game paused by:', pausedBy, 'ID:', pausedById);
+
+  // Show pause menu overlay
+  showPauseMenu(pausedBy, pausedById);
+
+  // Show toast notification
+  showToast('⏸️', `<strong>${pausedBy}</strong> paused the game`);
+}
+
+function handleGameResumed(payload) {
+  const { resumedBy } = payload;
+  console.log('[App] Game resumed by:', resumedBy);
+
+  // Hide pause menu
+  hidePauseMenu();
+
+  // Show toast notification
+  showToast('▶️', `<strong>${resumedBy}</strong> resumed the game`);
+}
+
+function handlePlayerQuit(payload) {
+  const { playerName } = payload;
+  console.log('[App] Player quit:', playerName);
+
+  // Show toast notification
+  showToast('🚪', `<strong>${playerName}</strong> quit the game`, 4000);
 }
 
 function handlePlayerLeft(payload) {

@@ -9,7 +9,7 @@ const config = {
 
   // Arena
   ARENA_WIDTH: 800,
-  ARENA_HEIGHT: 600,
+  ARENA_HEIGHT: 800,
 
   // Ball
   BALL_SIZE: 15,
@@ -29,7 +29,7 @@ const config = {
   PADDLE_WIDTH_LARGE: 20,
   PADDLE_HEIGHT_LARGE: 120,
   PADDLE_SPEED: 7,
-  PADDLE_EDGE_MARGIN: 10, // Distance from arena edge
+  PADDLE_EDGE_MARGIN: 30, // Distance from arena edge (Increased for visual uniformity)
   DASH_SPEED_MULTIPLIER: 2, // 2x speed during dash
   DASH_DURATION: 500, // Dash lasts 0.5 seconds (ms)
   DASH_COOLDOWN: 2000, // 2 second cooldown after dash (ms)
@@ -47,7 +47,7 @@ const config = {
   POWERUP_MAX_ACTIVE: 2, // Maximum 2 power-ups on field at once
   POWERUP_SIZE: 20, // Power-up collision radius
   POWERUP_MARGIN: 100, // Distance from arena edges for spawn
-  
+
   // Power-up effects
   POWERUP_SPEED_BOOST_MULTIPLIER: 1.5, // +50% paddle speed
   POWERUP_SPEED_BOOST_DURATION: 5000, // 5 seconds (ms)
@@ -58,7 +58,7 @@ const config = {
   POWERUP_MAX_LIVES: 5, // Maximum lives after extra life power-up
 
   // Session
-  MIN_PLAYERS_TO_START: 1, // Allow single player for testing
+  MIN_PLAYERS_TO_START: 2, // Minimum 2 players required (per task requirements)
   MAX_NAME_LENGTH: 20,
   RECONNECT_TIMEOUT: 30000, // 30 seconds
 

@@ -17,6 +17,7 @@ class SessionStateManager {
     this.roomId = null;
     this.gameStartTime = null;
     this.pauseTime = null;
+    this.pausedBy = null; // Track who paused the game
   }
 
   /**
@@ -61,11 +62,11 @@ class SessionStateManager {
     this.gameStartTime = Date.now();
 
     // Broadcast game started
-    const players = this.playerManager.getAllPlayers().map(p => ({
-      id: p.id,
-      name: p.name,
-      side: p.side
-    }));
+    // Fix: Send as Map { side: name } for client HUD
+    const players = {};
+    this.playerManager.getAllPlayers().forEach(p => {
+      if (p.side) players[p.side] = p.name;
+    });
 
     this.websocketManager.broadcastToRoom(this.roomId, MessageType.GAME_STARTED, {
       countdown: 3, // 3 second countdown before ball launches
@@ -86,7 +87,7 @@ class SessionStateManager {
       return;
     }
 
-    // MANDATORY FIX: Convert playerId to playerName for display
+    // Get player name for display
     const player = this.playerManager.getPlayer(pausedBy);
     const pausedByName = player ? player.name : 'A player';
 
@@ -94,13 +95,15 @@ class SessionStateManager {
 
     this.state = SessionState.PAUSED;
     this.pauseTime = Date.now();
+    this.pausedBy = pausedBy; // Track who paused
 
     // Stop game loop
     this.gameState.pause();
 
-    // Broadcast pause with name instead of ID
+    // Broadcast pause with name and ID
     this.websocketManager.broadcastToRoom(this.roomId, MessageType.GAME_PAUSED, {
-      pausedBy: pausedByName
+      pausedBy: pausedByName,
+      pausedById: pausedBy
     });
   }
 
@@ -113,18 +116,19 @@ class SessionStateManager {
       return;
     }
 
-    // MANDATORY FIX: Convert playerId to playerName for display
+    // Get player name for display
     const player = this.playerManager.getPlayer(resumedBy);
     const resumedByName = player ? player.name : 'A player';
 
     console.log('[SessionState] Game resumed by', resumedByName);
 
     this.state = SessionState.RUNNING;
+    this.pausedBy = null; // Clear paused state
 
     // Resume game loop
     this.gameState.resume();
 
-    // Broadcast resume with name instead of ID
+    // Broadcast resume with name
     this.websocketManager.broadcastToRoom(this.roomId, MessageType.GAME_RESUMED, {
       resumedBy: resumedByName
     });

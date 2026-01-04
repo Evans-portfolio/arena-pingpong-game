@@ -234,6 +234,22 @@ class WebSocketManager {
     console.log(`[WebSocketManager] Player ${player.playerName} disconnected from room ${player.roomId}`);
 
     const roomId = player.roomId;
+    const room = this.roomManager.getRoom(roomId);
+
+    // If this player paused the game, auto-resume
+    if (room && room.sessionState.pausedBy === playerId && room.sessionState.isPaused()) {
+      console.log(`[WebSocketManager] Auto-resuming game (pauser disconnected)`);
+      room.sessionState.state = 'running';
+      room.sessionState.pausedBy = null;
+      
+      if (room.gameState) {
+        room.gameState.resume();
+      }
+      
+      this.broadcastToRoom(roomId, 'game_resumed', {
+        resumedBy: 'System (pauser disconnected)'
+      });
+    }
 
     // Remove from room
     this.roomManager.leaveRoom(playerId);

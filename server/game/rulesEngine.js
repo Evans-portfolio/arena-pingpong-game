@@ -310,12 +310,17 @@ class RulesEngine {
 
   /**
    * Determine winner and compile final statistics
-   * @param {Map} players - Map of playerId -> player data
+   * @param {Array} players - Array of player data
    * @param {Number} gameDuration - Total game duration in ms
    * @returns {Object} { winner, stats, eliminationOrder }
    */
   determineWinner(players, gameDuration) {
-    const allPlayers = Array.from(players.values());
+    const allPlayers = Array.isArray(players) ? players : Array.from(players.values());
+    
+    console.log('[RulesEngine] determineWinner - gameDuration:', gameDuration, 'ms');
+    allPlayers.forEach(p => {
+      console.log(`[RulesEngine] Player ${p.name}: eliminated=${p.eliminated}, survivalTime=${p.survivalTime}`);
+    });
     
     // Find alive players (should be 0 or 1)
     const alivePlayers = allPlayers.filter(p => !p.eliminated);
@@ -337,12 +342,14 @@ class RulesEngine {
     // Compile statistics
     const stats = allPlayers.map(player => ({
       playerId: player.id,
-      playerName: player.name,
-      score: player.score,
+      playerName: player.name || player.username,
+      score: player.score || 0,
       survivalTime: player.survivalTime || gameDuration,
-      eliminated: player.eliminated,
+      eliminated: player.eliminated || false,
       isWinner: player.id === winner.id
     }));
+
+    console.log('[RulesEngine] Final stats:', stats);
 
     // Sort by elimination order (earliest eliminated first)
     const eliminationOrder = stats

@@ -1,7 +1,9 @@
 import { getGameState } from '../network/stateSync.js';
 import { render } from './renderSystem.js';
+import { FpsCounter } from '../utils/fpsCounter.js';
 
 let running = false;
+const fpsCounter = new FpsCounter();
 
 export function startGameLoop() {
   if (running) return;
@@ -10,6 +12,9 @@ export function startGameLoop() {
   function loop() {
     const state = getGameState();
     if (state) render(state);
+
+    fpsCounter.update();
+
     requestAnimationFrame(loop);
   }
 
