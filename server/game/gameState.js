@@ -380,29 +380,15 @@ class GameState {
    * End the game and determine winner
    */
   endGame() {
-    this.stop();
-
     const players = this.playerManager.getAllPlayers();
-    const winner = rulesEngine.determineWinner(players, this.timer.getElapsed());
+    const winnerData = rulesEngine.determineWinner(players, this.timer.getElapsed());
 
-    console.log('[GameState] Game ended. Winner:', winner ? winner.username : 'None');
+    console.log('[GameState] Game ended. Winner:', winnerData.winner ? winnerData.winner.playerName : 'None');
 
-    // Broadcast game end with winner info
-    this.websocketManager.broadcastToRoom(this.roomId, MessageType.GAME_ENDED, {
-      winner: winner ? {
-        id: winner.id,
-        username: winner.username,
-        score: winner.score,
-        survivalTime: winner.survivalTime
-      } : null,
-      finalScores: players.map(p => ({
-        id: p.id,
-        username: p.username,
-        score: p.score,
-        lives: p.lives,
-        survivalTime: p.survivalTime
-      }))
-    });
+    // Call session state to properly end the game and handle reset
+    // Pass winner ID to sessionState which will stop the loop, broadcast, and reset
+    const winnerId = winnerData.winner ? winnerData.winner.playerId : null;
+    this.sessionState.endGame(winnerId);
   }
 
   /**

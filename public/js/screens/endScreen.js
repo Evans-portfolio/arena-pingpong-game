@@ -10,13 +10,14 @@ export function showEndScreen(data) {
 
   // Display winner
   const winnerDisplay = document.getElementById('winnerDisplay');
-  const winner = data.payload?.winner || data.winner;
+  const winnerData = data.payload?.winner || data.winner;
+  const winnerName = winnerData?.username || winnerData?.name || null;
 
-  if (winner) {
+  if (winnerName) {
     winnerDisplay.innerHTML = `
       <div class="winner-announcement">
         <div class="trophy-icon">🏆</div>
-        <div class="winner-text">${winner} Wins!</div>
+        <div class="winner-text">${winnerName} Wins!</div>
       </div>
     `;
   } else {
@@ -30,7 +31,7 @@ export function showEndScreen(data) {
 
   // Display final scores
   const finalScores = document.getElementById('finalScores');
-  const players = data.payload?.players || data.players || [];
+  const players = data.payload?.finalScores || data.finalScores || [];
 
   if (players.length > 0) {
     // Sort players by score (highest first)
@@ -38,12 +39,13 @@ export function showEndScreen(data) {
 
     const scoresHTML = sortedPlayers.map((player, index) => {
       const medal = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : '';
-      const isWinner = player.name === winner;
+      const playerName = player.username || player.name;
+      const isWinner = playerName === winnerName;
 
       return `
         <div class="player-score ${isWinner ? 'winner-highlight' : ''}">
           <span class="player-rank">${medal || `#${index + 1}`}</span>
-          <span class="player-name">${player.name}</span>
+          <span class="player-name">${playerName}</span>
           <span class="player-final-score">${player.score || 0}</span>
         </div>
       `;
@@ -73,26 +75,23 @@ function setupEndScreenButtons() {
   playAgainBtn.replaceWith(newPlayAgainBtn);
   backToLobbyBtn.replaceWith(newBackToLobbyBtn);
 
-  // Play Again - Return to lobby screen and ready up
+  // Play Again - Return to lobby screen
   newPlayAgainBtn.addEventListener('click', () => {
     console.log('[EndScreen] Play Again clicked');
 
     // Hide end screen
     document.getElementById('endScreen').hidden = true;
 
-    // Show lobby
+    // Show lobby (lobby will automatically receive LOBBY_UPDATE from server)
     document.getElementById('lobby').hidden = false;
-
-    // Request lobby state refresh
-    send('get_lobby_state');
   });
 
   // Back to Lobby - Leave room and return to room selection
   newBackToLobbyBtn.addEventListener('click', () => {
     console.log('[EndScreen] Back to Lobby clicked');
 
-    // Send leave room message
-    send('leave_room');
+    // Send leave message
+    send('leave');
 
     // Hide end screen
     document.getElementById('endScreen').hidden = true;

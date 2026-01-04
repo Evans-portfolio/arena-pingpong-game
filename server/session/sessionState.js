@@ -142,27 +142,39 @@ class SessionStateManager {
     console.log('[SessionState] Game ended. Winner:', winnerId || 'None');
 
     this.state = SessionState.ENDED;
-    
+
     // ACCURACY FIX: Use the authoritative timer to ignore countdown duration
     const duration = this.gameState.timer.getElapsed();
 
     // Stop game loop
     this.gameState.stop();
 
-    // Get final scores
-    const finalScores = this.playerManager.getScores();
+    // Get all players for final scores
+    const players = this.playerManager.getAllPlayers();
 
-    // Broadcast game ended
+    // Find winner player object
+    const winnerPlayer = winnerId ? players.find(p => p.id === winnerId) : null;
+
+    // Broadcast game ended with full winner object and detailed scores
     this.websocketManager.broadcastToRoom(this.roomId, MessageType.GAME_ENDED, {
-      winner: winnerId,
-      finalScores,
+      winner: winnerPlayer ? {
+        id: winnerPlayer.id,
+        username: winnerPlayer.username,
+        score: winnerPlayer.score,
+        survivalTime: winnerPlayer.survivalTime
+      } : null,
+      finalScores: players.map(p => ({
+        id: p.id,
+        username: p.username,
+        score: p.score,
+        lives: p.lives,
+        survivalTime: p.survivalTime
+      })),
       duration: duration
     });
 
-    // Reset for next game
-    setTimeout(() => {
-      this.reset();
-    }, 5000); // Wait 5 seconds before resetting
+    // Reset immediately for next game
+    this.reset();
   }
 
   /**
