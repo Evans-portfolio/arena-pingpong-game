@@ -31,9 +31,6 @@ class Room {
     this.playerManager = new PlayerManager();
     this.gameState = new GameState();
 
-    // Set dependencies for game state
-    this.gameState.setDependencies(this.websocketManager, this.playerManager, this.roomId);
-
     // Initialize dependencies
     this.sessionState.initialize({
       gameState: this.gameState,
@@ -43,6 +40,9 @@ class Room {
       roomId: this.roomId,
       room: this
     });
+
+    // Set dependencies for game state (including sessionState)
+    this.gameState.setDependencies(this.websocketManager, this.playerManager, this.roomId, this.sessionState);
 
     this.lobbyManager.initialize({
       playerManager: this.playerManager,
@@ -120,7 +120,7 @@ class Room {
 
     // Create new game state
     this.gameState = new GameState();
-    this.gameState.setDependencies(this.websocketManager, this.playerManager, this.roomId);
+    this.gameState.setDependencies(this.websocketManager, this.playerManager, this.roomId, this.sessionState);
 
     // Re-link sessionState with new gameState
     this.sessionState.gameState = this.gameState;

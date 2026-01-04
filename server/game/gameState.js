@@ -23,15 +23,17 @@ class GameState {
     this.websocketManager = null;
     this.playerManager = null;
     this.roomId = null;
+    this.sessionState = null;
   }
 
   /**
    * Set dependencies
    */
-  setDependencies(websocketManager, playerManager, roomId) {
+  setDependencies(websocketManager, playerManager, roomId, sessionState) {
     this.websocketManager = websocketManager;
     this.playerManager = playerManager;
     this.roomId = roomId;
+    this.sessionState = sessionState;
   }
 
   /**

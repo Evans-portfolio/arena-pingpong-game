@@ -163,13 +163,13 @@ class SessionStateManager {
     this.websocketManager.broadcastToRoom(this.roomId, MessageType.GAME_ENDED, {
       winner: winnerPlayer ? {
         id: winnerPlayer.id,
-        username: winnerPlayer.username,
+        username: winnerPlayer.username || winnerPlayer.name,
         score: winnerPlayer.score,
         survivalTime: winnerPlayer.survivalTime
       } : null,
       finalScores: players.map(p => ({
         id: p.id,
-        username: p.username,
+        username: p.username || p.name,
         score: p.score,
         lives: p.lives,
         survivalTime: p.survivalTime
