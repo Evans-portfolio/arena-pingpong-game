@@ -5,6 +5,7 @@ import { startGameLoop } from '../systems/gameLoop.js';
 import { initInput } from '../systems/inputSystem.js';
 import { send } from '../network/socketClient.js';
 import { initPauseMenu } from './pauseMenu.js';
+import powerUpRenderer from '../systems/powerUpRenderer.js';
 
 import { setPlayerNames } from '../systems/renderSystem.js';
 
@@ -28,6 +29,12 @@ export function showGameScreen(socket, msg) {
   // Initialize core systems
   startGameLoop();
   initInput();
+  
+  // Initialize power-up renderer
+  const arenaElement = document.getElementById('arena');
+  if (arenaElement) {
+    powerUpRenderer.initialize(arenaElement);
+  }
 
   // Initialize pause menu system with current player ID
   const currentPlayerId = localStorage.getItem('currentPlayerId');

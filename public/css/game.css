@@ -564,6 +564,124 @@ body {
   border: 2px solid rgba(255, 255, 255, 0.3);
 }
 
+/* ===== Power-Ups ===== */
+.power-up {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 20px;
+  height: 20px;
+  font-size: 20px;
+  line-height: 20px;
+  text-align: center;
+  z-index: 5;
+  pointer-events: none;
+  will-change: transform;
+  animation: powerup-pulse 1s ease-in-out infinite;
+  filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.6));
+}
+
+@keyframes powerup-pulse {
+  0%, 100% { 
+    transform: scale(1) rotate(0deg);
+    filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.6));
+  }
+  50% { 
+    transform: scale(1.3) rotate(180deg);
+    filter: drop-shadow(0 0 15px rgba(255, 255, 255, 0.9));
+  }
+}
+
+.power-up--speed_boost {
+  filter: drop-shadow(0 0 10px rgba(255, 255, 0, 0.8));
+}
+
+.power-up--enlarge_paddle {
+  filter: drop-shadow(0 0 10px rgba(0, 150, 255, 0.8));
+}
+
+.power-up--shield {
+  filter: drop-shadow(0 0 10px rgba(0, 255, 255, 0.8));
+}
+
+.power-up--slow_ball {
+  filter: drop-shadow(0 0 10px rgba(150, 150, 255, 0.8));
+}
+
+.power-up--extra_life {
+  filter: drop-shadow(0 0 10px rgba(255, 0, 100, 0.8));
+}
+
+/* ===== Shield Visual Effect ===== */
+.shield-effect {
+  position: absolute;
+  pointer-events: none;
+  z-index: 5;
+  background: rgba(59, 130, 246, 0.15);
+  animation: shield-pulse 2s ease-in-out infinite;
+}
+
+.shield-effect.left {
+  left: 0;
+  top: 0;
+  width: 5px;
+  height: 100%;
+  box-shadow: 
+    0 0 20px rgba(59, 130, 246, 0.8),
+    0 0 40px rgba(59, 130, 246, 0.5),
+    inset 0 0 20px rgba(59, 130, 246, 0.3);
+}
+
+.shield-effect.right {
+  right: 0;
+  top: 0;
+  width: 5px;
+  height: 100%;
+  box-shadow: 
+    0 0 20px rgba(59, 130, 246, 0.8),
+    0 0 40px rgba(59, 130, 246, 0.5),
+    inset 0 0 20px rgba(59, 130, 246, 0.3);
+}
+
+.shield-effect.top {
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 5px;
+  box-shadow: 
+    0 0 20px rgba(59, 130, 246, 0.8),
+    0 0 40px rgba(59, 130, 246, 0.5),
+    inset 0 0 20px rgba(59, 130, 246, 0.3);
+}
+
+.shield-effect.bottom {
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 5px;
+  box-shadow: 
+    0 0 20px rgba(59, 130, 246, 0.8),
+    0 0 40px rgba(59, 130, 246, 0.5),
+    inset 0 0 20px rgba(59, 130, 246, 0.3);
+}
+
+@keyframes shield-pulse {
+  0%, 100% {
+    opacity: 1;
+    box-shadow: 
+      0 0 20px rgba(59, 130, 246, 0.8),
+      0 0 40px rgba(59, 130, 246, 0.5),
+      inset 0 0 20px rgba(59, 130, 246, 0.3);
+  }
+  50% {
+    opacity: 0.7;
+    box-shadow: 
+      0 0 30px rgba(59, 130, 246, 1),
+      0 0 60px rgba(59, 130, 246, 0.7),
+      inset 0 0 30px rgba(59, 130, 246, 0.5);
+  }
+}
+
 /* ===== HUD ===== */
 #hud {
   display: flex;
@@ -620,6 +738,20 @@ body {
   white-space: nowrap;
   align-self: center;
   /* Center in flex container */
+}
+
+#powerUpsLegend {
+  margin-top: 8px;
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 0.9em;
+  font-family: 'Segoe UI', sans-serif;
+  pointer-events: none;
+  background: rgba(0, 0, 0, 0.3);
+  padding: 8px 16px;
+  border-radius: 20px;
+  backdrop-filter: blur(2px);
+  white-space: nowrap;
+  align-self: center;
 }
 
 .key-badge {

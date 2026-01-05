@@ -23,9 +23,10 @@ class PhysicsEngine {
    * @param {Object} ball - Ball state
    * @param {Map} paddles - Map of side -> paddle state
    * @param {Set} aliveSides - Set of sides with active players
+   * @param {Array} players - Array of player objects (for shield checking)
    * @returns {Object} { type: 'paddle'|'wall'|'goal'|'corner'|null, side: string, playerId: string }
    */
-  checkCollisions(ball, paddles, aliveSides) {
+  checkCollisions(ball, paddles, aliveSides, players = []) {
     const ballRadius = ball.size / 2;
 
     // Priority 1: Check paddle collisions (higher priority than walls)
@@ -39,11 +40,11 @@ class PhysicsEngine {
       }
     }
 
-    // Priority 2: Check wall collisions (empty sides or eliminated players)
-    const wallCollision = this.checkWallCollisions(ball, paddles, aliveSides);
+    // Priority 2: Check wall collisions (empty sides, eliminated players, or shielded players)
+    const wallCollision = this.checkWallCollisions(ball, paddles, aliveSides, players);
     if (wallCollision.hit) {
       this.handleWallCollision(ball, wallCollision.side);
-      return { type: 'wall', side: wallCollision.side };
+      return { type: 'wall', side: wallCollision.side, shieldUsed: wallCollision.shieldUsed };
     }
 
     // Priority 3: Check goal zones (ball passed through player's zone)
@@ -145,9 +146,10 @@ class PhysicsEngine {
   }
 
   /**
-   * Check collisions with arena walls (sides without active paddles)
+   * Check collisions with arena walls (sides without active paddles or with shielded players)
+   * @param {Array} players - Array of player objects for shield checking
    */
-  checkWallCollisions(ball, paddles, aliveSides) {
+  checkWallCollisions(ball, paddles, aliveSides, players = []) {
     const ballRadius = ball.size / 2;
 
     // Check each wall
@@ -159,21 +161,25 @@ class PhysicsEngine {
     ];
 
     for (const wall of walls) {
-      // Skip if this side has an active paddle
-      if (aliveSides.has(wall.side)) continue;
+      // Check if this side has a shield - treat as wall even if player is alive
+      const player = players.find(p => p.side === wall.side);
+      const hasShield = player && player.hasShield;
+      
+      // Skip if this side has an active paddle WITHOUT shield
+      if (aliveSides.has(wall.side) && !hasShield) continue;
 
       // Check collision with wall
       if (wall.side === PlayerSide.LEFT && ball.x - ballRadius <= wall.x) {
-        return { hit: true, side: wall.side };
+        return { hit: true, side: wall.side, shieldUsed: hasShield };
       }
       if (wall.side === PlayerSide.RIGHT && ball.x + ballRadius >= wall.x) {
-        return { hit: true, side: wall.side };
+        return { hit: true, side: wall.side, shieldUsed: hasShield };
       }
       if (wall.side === PlayerSide.TOP && ball.y - ballRadius <= wall.y) {
-        return { hit: true, side: wall.side };
+        return { hit: true, side: wall.side, shieldUsed: hasShield };
       }
       if (wall.side === PlayerSide.BOTTOM && ball.y + ballRadius >= wall.y) {
-        return { hit: true, side: wall.side };
+        return { hit: true, side: wall.side, shieldUsed: hasShield };
       }
     }
 
@@ -291,6 +297,9 @@ class PhysicsEngine {
     // Set velocity
     ball.velocityX = Math.cos(angle) * ball.speed;
     ball.velocityY = Math.sin(angle) * ball.speed;
+    
+    // Reset ownership tracking
+    ball.lastToucherId = null;
   }
 
   /**

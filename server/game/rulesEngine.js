@@ -85,14 +85,14 @@ class RulesEngine {
 
   /**
    * Process power-up collection
-   * @param {Map} players - Map of playerId -> player data
+   * @param {Array} players - Array of player data
    * @param {String} playerId - Player who collected power-up
    * @param {String} powerUpType - Type of power-up collected
    * @param {Number} currentTime - Current timestamp
    * @returns {Object} { playerId, playerName, points, newScore, effect }
    */
   processPowerUpCollection(players, playerId, powerUpType, currentTime) {
-    const player = players.get(playerId);
+    const player = players.find(p => p.id === playerId);
     
     if (!player) return null;
 
@@ -163,14 +163,15 @@ class RulesEngine {
         break;
 
       case PowerUpType.SLOW_BALL:
+        // Slow Ball is a GLOBAL effect - stored in result for gameState to apply to ball
         effect = {
           type: PowerUpType.SLOW_BALL,
           duration: config.POWERUP_SLOW_BALL_DURATION,
           endTime: currentTime + config.POWERUP_SLOW_BALL_DURATION,
-          multiplier: config.POWERUP_SLOW_BALL_MULTIPLIER
+          multiplier: config.POWERUP_SLOW_BALL_MULTIPLIER,
+          isGlobal: true // Flag to indicate this affects the ball, not the player
         };
-        player.activePowerUps.push(effect);
-        console.log(`[RulesEngine] ${player.name} activated Slow Ball for ${config.POWERUP_SLOW_BALL_DURATION / 1000}s`);
+        console.log(`[RulesEngine] ${player.name} activated Slow Ball for ${config.POWERUP_SLOW_BALL_DURATION / 1000}s (global effect)`);
         break;
 
       case PowerUpType.EXTRA_LIFE:
@@ -194,11 +195,11 @@ class RulesEngine {
 
   /**
    * Update active power-up effects (remove expired ones)
-   * @param {Map} players - Map of playerId -> player data
+   * @param {Array} players - Array of player data
    * @param {Number} currentTime - Current timestamp
    */
   updatePowerUpEffects(players, currentTime) {
-    for (const player of players.values()) {
+    for (const player of players) {
       if (!player.activePowerUps) continue;
 
       // Remove expired power-ups

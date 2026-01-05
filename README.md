@@ -339,11 +339,9 @@ Performance profiling (FPS)
 **Point System:**
 - **+10 points** per successful paddle hit (deflect ball)
 - **+50 points** per power-up collected (incentivizes risk-taking)
-- **+100 points** per remaining life at victory (winner only)
 - **+0 points** for wall bounces (no paddle involvement)
 - Points tracked per player throughout match
 - Points accumulate until elimination
-- Winner receives bonus for remaining lives (rewards defensive play)
 
 **Winner determination:**
 1. **Last survivor** wins (primary condition)
@@ -381,20 +379,16 @@ Optional collectibles with server-side spawn logic:
 
 **Types:**
 1. **Speed Boost** (5s duration)
-   - Paddle movement speed +50%
+   - Paddle movement speed +30%
    
 2. **Enlarge Paddle** (10s duration)
    - Paddle size +40%
    
 3. **Shield** (one-time)
-   - Next goal doesn't remove life
+   - Next goal doesn't remove life (acts as temporary wall)
    
 4. **Slow Ball** (5s duration)
-   - Ball speed -30%
+   - Ball speed -30% (affects all players)
    
-5. **Multiball** (10s duration)
-   - Spawns 2 additional balls
-   - All balls active simultaneously
-   
-6. **Extra Life** (instant)
+5. **Extra Life** (instant)
    - +1 life (max 5)

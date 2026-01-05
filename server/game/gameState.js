@@ -8,6 +8,7 @@ const { PlayerSide, InputAction } = require('../../shared/enums');
 const config = require('../../shared/config');
 const physicsEngine = require('./physicsEngine');
 const rulesEngine = require('./rulesEngine');
+const PowerUpManager = require('./powerUpManager');
 const Timer = require('../utils/timer');
 
 class GameState {
@@ -16,6 +17,8 @@ class GameState {
     this.paddles = new Map(); // side -> paddle state
     this.playerInputs = new Map(); // playerId -> current input
     this.timer = new Timer();
+    this.powerUpManager = new PowerUpManager();
+    this.activeSlowBallEffect = null; // Global slow ball effect { endTime, multiplier }
     this.updateInterval = null;
     this.activeModes = [];
     this.countdownStarted = false;
@@ -45,6 +48,7 @@ class GameState {
     this.activeModes = modes || [];
     this.countdownStarted = false;
     this.ballLaunched = false;
+    this.activeSlowBallEffect = null;
 
     // Store settings
     this.ballSpeedMultiplier = settings.ballSpeed || 1.0;
@@ -60,8 +64,12 @@ class GameState {
       velocityY: 0,
       size: this.getBallSize(),
       speed: config.BALL_INITIAL_SPEED * this.ballSpeedMultiplier,
-      lastContactTime: Date.now()
+      lastContactTime: Date.now(),
+      lastToucherId: null // Track who last touched the ball
     };
+
+    // Initialize power-up system
+    this.powerUpManager.initialize();
 
     // Initialize paddles for each side
     this.paddles.clear();
@@ -92,6 +100,8 @@ class GameState {
       side,
       width: dimensions.width,
       height: dimensions.height,
+      baseWidth: dimensions.width, // Store base size for power-up calculations
+      baseHeight: dimensions.height,
       x: 0,
       y: 0,
       velocityX: 0,
@@ -103,6 +113,10 @@ class GameState {
       const temp = paddle.width;
       paddle.width = paddle.height;
       paddle.height = temp;
+      // Also swap base sizes
+      const tempBase = paddle.baseWidth;
+      paddle.baseWidth = paddle.baseHeight;
+      paddle.baseHeight = tempBase;
     }
 
     // Position paddle based on side
@@ -232,17 +246,40 @@ class GameState {
     for (const player of players) {
       rulesEngine.updateDashStatus(player, currentTime);
     }
+    
+    // Update power-up effects (remove expired ones)
+    rulesEngine.updatePowerUpEffects(players, currentTime);
+    
+    // Check and clear expired Slow Ball effect
+    if (this.activeSlowBallEffect && currentTime >= this.activeSlowBallEffect.endTime) {
+      console.log(`[GameState] Slow Ball effect expired`);
+      this.activeSlowBallEffect = null;
+    }
 
     // Ball physics
     if (this.ballLaunched) {
-      // Move ball
-      physicsEngine.updateBallPosition(this.ball, deltaTime);
+      // Apply Slow Ball effect if active
+      const slowBallMultiplier = this.activeSlowBallEffect ? this.activeSlowBallEffect.multiplier : 1.0;
+      
+      // Move ball (with slow ball effect if active)
+      const effectiveDeltaTime = deltaTime * slowBallMultiplier;
+      physicsEngine.updateBallPosition(this.ball, effectiveDeltaTime);
+      
+      // Apply Enlarge Paddle multiplier to paddle sizes
+      for (const [side, paddle] of this.paddles.entries()) {
+        const player = this.playerManager.getPlayerBySide(side);
+        if (player) {
+          const sizeMultiplier = rulesEngine.getPaddleSizeMultiplier(player);
+          paddle.width = paddle.baseWidth * sizeMultiplier;
+          paddle.height = paddle.baseHeight * sizeMultiplier;
+        }
+      }
 
       // Get alive player sides
       const aliveSides = rulesEngine.getAliveSides(players);
 
       // Check collisions (priority: paddle > wall > goal)
-      const collision = physicsEngine.checkCollisions(this.ball, this.paddles, aliveSides);
+      const collision = physicsEngine.checkCollisions(this.ball, this.paddles, aliveSides, players);
 
       if (collision) {
         switch (collision.type) {
@@ -250,13 +287,29 @@ class GameState {
             // Handle paddle hit
             rulesEngine.processPaddleHit(players, collision.side);
             this.ball.lastContactTime = currentTime;
+            
+            // Track ball ownership (last player to touch)
+            const paddleOwner = this.playerManager.getPlayerBySide(collision.side);
+            if (paddleOwner) {
+              this.ball.lastToucherId = paddleOwner.id;
+            }
+            
             // Broadcast sound effect
             this.websocketManager.broadcastToRoom(this.roomId, MessageType.PLAY_SOUND, { sound: 'paddleHit' });
             break;
 
           case 'wall':
-            // Wall bounce (eliminated player side)
+            // Wall bounce (eliminated player side or shield bounce)
             this.ball.lastContactTime = currentTime;
+            
+            // If shield was used, consume it
+            if (collision.shieldUsed) {
+              const shieldPlayer = players.find(p => p.side === collision.side);
+              if (shieldPlayer) {
+                rulesEngine.useShield(shieldPlayer);
+              }
+            }
+            
             // Broadcast sound effect
             this.websocketManager.broadcastToRoom(this.roomId, MessageType.PLAY_SOUND, { sound: 'wallBounce' });
             break;
@@ -292,8 +345,40 @@ class GameState {
       if (rulesEngine.checkBallStuck(this.ball.lastContactTime, currentTime)) {
         physicsEngine.resetBall(this.ball, aliveSides, this.ballSpeedMultiplier);
         this.ball.lastContactTime = currentTime;
+        this.ball.lastToucherId = null; // Reset ownership
+      }
+      
+      // Power-up collision detection
+      const collectedPowerUp = this.powerUpManager.checkCollision(this.ball);
+      if (collectedPowerUp && this.ball.lastToucherId) {
+        // Award power-up to the last player who touched the ball
+        const result = rulesEngine.processPowerUpCollection(
+          players,
+          this.ball.lastToucherId,
+          collectedPowerUp.type,
+          currentTime
+        );
+        
+        if (result) {
+          console.log(`[GameState] ${result.playerName} collected ${collectedPowerUp.type}`);
+          
+          // Apply global Slow Ball effect to the ball
+          if (result.effect && result.effect.isGlobal && result.effect.type === 'slow_ball') {
+            this.activeSlowBallEffect = {
+              endTime: result.effect.endTime,
+              multiplier: result.effect.multiplier
+            };
+            console.log(`[GameState] Slow Ball effect applied to ball (${result.effect.multiplier}x speed)`);
+          }
+          
+          // Broadcast power-up collection sound
+          this.websocketManager.broadcastToRoom(this.roomId, MessageType.PLAY_SOUND, { sound: 'powerUpCollected' });
+        }
       }
     }
+    
+    // Update power-up spawning
+    this.powerUpManager.update(currentTime);
 
     // Check time limit (if set)
     if (this.timeLimit > 0 && this.timer.getElapsed() >= this.timeLimit) {
@@ -465,13 +550,29 @@ class GameState {
       }
     }
 
+    // Get shield status for each side
+    const shields = {};
+    const players = this.playerManager.getAllPlayers();
+    for (const player of players) {
+      if (player.side && player.hasShield) {
+        shields[player.side] = true;
+      }
+    }
+
     return {
       timestamp: Date.now(),
       ball: { ...this.ball },
       paddles: paddlesObj,
       scores: this.playerManager.getScores(),
       lives: this.playerManager.getLives(),
-      timer: this.timer.getElapsed()
+      timer: this.timer.getElapsed(),
+      shields: shields,
+      powerUps: this.powerUpManager.powerUps.map(p => ({
+        id: p.id,
+        x: p.x,
+        y: p.y,
+        type: p.type
+      }))
     };
   }
 }

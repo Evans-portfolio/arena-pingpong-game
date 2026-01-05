@@ -50,7 +50,7 @@ const config = {
   POWERUP_MARGIN: 100, // Distance from arena edges for spawn
 
   // Power-up effects
-  POWERUP_SPEED_BOOST_MULTIPLIER: 1.5, // +50% paddle speed
+  POWERUP_SPEED_BOOST_MULTIPLIER: 1.3, // +30% paddle speed
   POWERUP_SPEED_BOOST_DURATION: 5000, // 5 seconds (ms)
   POWERUP_ENLARGE_MULTIPLIER: 1.4, // +40% paddle size
   POWERUP_ENLARGE_DURATION: 10000, // 10 seconds (ms)

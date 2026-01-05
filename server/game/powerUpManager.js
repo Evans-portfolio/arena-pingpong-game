@@ -131,4 +131,4 @@ class PowerUpManager {
   }
 }
 
-module.exports = new PowerUpManager();
+module.exports = PowerUpManager;

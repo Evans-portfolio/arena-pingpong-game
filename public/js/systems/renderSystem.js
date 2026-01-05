@@ -1,6 +1,9 @@
 /**
  * Render System - DOM-based rendering using hardware acceleration
  */
+import powerUpRenderer from './powerUpRenderer.js';
+import shieldEffectRenderer from './shieldEffectRenderer.js';
+
 const ball = document.getElementById('ball');
 const paddles = {
   left: document.querySelector('.paddle.left'),
@@ -36,6 +39,8 @@ export function render(state) {
 
   if (state.ball) renderBall(state.ball);
   if (state.paddles) renderPaddles(state.paddles);
+  if (state.powerUps) powerUpRenderer.update(state.powerUps);
+  if (state.shields) shieldEffectRenderer.update(state.shields);
   renderHUD(state);
 }
 
