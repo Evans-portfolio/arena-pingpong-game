@@ -7,11 +7,12 @@ export function initScaler() {
     // Arena is 800x800 (User Config). HUD is ~100. Menu ~60. Padding ~40.
     // Total approx 800x1000.
     const BASE_WIDTH = 800;
-    const BASE_HEIGHT = 1000;
 
     // Apply base styles to lock the resolution
     gameContainer.style.width = `${BASE_WIDTH}px`;
-    gameContainer.style.height = `${BASE_HEIGHT}px`;
+    // Height is dynamic (content-driven). Forcing a fixed height here causes
+    // flexbox to shrink the arena, which desyncs it from server coordinates.
+    gameContainer.style.height = 'auto';
     // Center it absolutely to make scaling pivot easier
     gameContainer.style.position = 'absolute';
     gameContainer.style.left = '50%';
@@ -31,17 +32,19 @@ export function initScaler() {
         const windowWidth = window.innerWidth;
         const windowHeight = window.innerHeight;
 
+        // Use actual content height so the arena can stay 800px tall.
+        // (Transforms do not affect scrollHeight.)
+        const contentHeight = gameContainer.scrollHeight || 1000;
+
         // Calculate available space
         const scaleX = windowWidth / BASE_WIDTH;
-        const scaleY = windowHeight / BASE_HEIGHT;
+        const scaleY = windowHeight / contentHeight;
 
         // Keep aspect ratio, fit within screen
         // Subtract a small margin (e.g. 20px) to avoid scrollbars
         const scale = Math.min(scaleX, scaleY) * 0.95;
 
         gameContainer.style.transform = `translate(-50%, -50%) scale(${scale})`;
-
-        console.log('[Scaler] Resized to scale:', scale.toFixed(2));
     }
 
     window.addEventListener('resize', resize);
@@ -55,5 +58,5 @@ export function initScaler() {
             resize();
         }
     });
-    observer.observe(gameContainer, { attributes: true, attributeFilter: ['hidden', 'style'] });
+    observer.observe(gameContainer, { attributes: true, attributeFilter: ['hidden'] });
 }
