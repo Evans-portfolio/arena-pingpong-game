@@ -16,14 +16,18 @@ export function showEndScreen(data) {
   if (winnerName) {
     winnerDisplay.innerHTML = `
       <div class="winner-announcement">
-        <div class="trophy-icon">🏆</div>
+        <div class="trophy-icon">
+          <div class="trophy-circle"></div>
+        </div>
         <div class="winner-text">${winnerName} Wins!</div>
       </div>
     `;
   } else {
     winnerDisplay.innerHTML = `
       <div class="winner-announcement">
-        <div class="trophy-icon">🤝</div>
+        <div class="trophy-icon">
+          <div class="draw-icon"></div>
+        </div>
         <div class="winner-text">It's a Draw!</div>
       </div>
     `;
@@ -70,7 +74,11 @@ export function showEndScreen(data) {
           </thead>
           <tbody>
             ${sortedPlayers.map((player, index) => {
-              const place = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `${index + 1}.`;
+              const place = index + 1;
+              const placeBadge = index === 0 ? '<span class="rank-badge gold">1st</span>' :
+                                index === 1 ? '<span class="rank-badge silver">2nd</span>' :
+                                index === 2 ? '<span class="rank-badge bronze">3rd</span>' :
+                                `<span class="rank-badge">${place}th</span>`;
               const playerName = player.username || player.name;
               const isWinner = playerName === winnerName;
               const livesCount = player.lives || 0;
@@ -90,7 +98,7 @@ export function showEndScreen(data) {
 
               return `
                 <tr class="${isWinner ? 'winner-row' : ''}">
-                  <td class="place-cell">${place}</td>
+                  <td class="place-cell">${placeBadge}</td>
                   <td class="player-cell">${playerName}</td>
                   <td class="lives-cell">
                     <div class="lives-indicator">${livesDots}</div>

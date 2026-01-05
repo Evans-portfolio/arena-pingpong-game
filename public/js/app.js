@@ -95,7 +95,7 @@ function handleGamePaused(payload) {
   showPauseMenu(pausedBy, pausedById);
 
   // Show toast notification
-  showToast('⏸️', `<strong>${pausedBy}</strong> paused the game`);
+  showToast('||', `<strong>${pausedBy}</strong> paused the game`);
 }
 
 function handleGameResumed(payload) {
@@ -106,7 +106,7 @@ function handleGameResumed(payload) {
   hidePauseMenu();
 
   // Show toast notification
-  showToast('▶️', `<strong>${resumedBy}</strong> resumed the game`);
+  showToast('▶', `<strong>${resumedBy}</strong> resumed the game`);
 }
 
 function handlePlayerQuit(payload) {
@@ -114,7 +114,7 @@ function handlePlayerQuit(payload) {
   console.log('[App] Player quit:', playerName);
 
   // Show toast notification
-  showToast('🚪', `<strong>${playerName}</strong> quit the game`, 4000);
+  showToast('✕', `<strong>${playerName}</strong> quit the game`, 4000);
 }
 
 function handlePlayerLeft(payload) {

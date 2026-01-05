@@ -21,7 +21,7 @@ function renderLobby(data) {
   const lobbyDiv = document.getElementById('lobby');
 
   const playersList = data.players.map(p => {
-    const readyStatus = p.ready ? '✓ Ready' : '⏳ Not Ready';
+    const readyStatus = p.ready ? '✓ Ready' : 'Not Ready';
     const isHost = p.id === data.host ? ' (Host)' : '';
     return `
       <div class="player-item">
@@ -38,7 +38,7 @@ function renderLobby(data) {
   const isHost = data.players.find(p => p.id === getCurrentPlayerId())?.id === data.host;
 
   const gameSettings = isHost ? `
-    <h3>⚙️ Game Settings (Host Only)</h3>
+    <h3>Game Settings (Host Only)</h3>
     <div class="game-settings">
       <div class="setting-item">
         <label for="ballSpeed">Ball Speed: <span id="ballSpeedValue">1.0x</span></label>

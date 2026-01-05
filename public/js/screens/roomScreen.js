@@ -29,12 +29,12 @@ function renderModeSelection() {
       <h2>Choose Game Mode</h2>
       <div class="mode-buttons">
         <button id="soloModeBtn" class="menu-btn mode-btn solo-mode-btn">
-          <span class="mode-icon">🎯</span>
+          <span class="mode-icon">1P</span>
           <span class="mode-title">Solo Play</span>
           <span class="mode-desc">Practice alone and improve your skills</span>
         </button>
         <button id="multiplayerModeBtn" class="menu-btn mode-btn multiplayer-mode-btn">
-          <span class="mode-icon">👥</span>
+          <span class="mode-icon">MP</span>
           <span class="mode-title">Multiplayer</span>
           <span class="mode-desc">Play with friends online</span>
         </button>
@@ -59,12 +59,12 @@ function showSoloSetup() {
     <h1>Solo Play</h1>
     <div id="soloSetup">
       <div class="solo-info">
-        <p>🎯 <strong>Solo Mode</strong></p>
+        <p><strong>Solo Mode</strong></p>
         <p>Control your paddle and survive as long as possible!</p>
         <p>Try to get the highest score before running out of lives.</p>
       </div>
       <input id="playerName" type="text" placeholder="Enter your name" maxlength="20" />
-      <button id="startSoloBtn" class="menu-btn solo-btn">🎮 Start Solo Game</button>
+      <button id="startSoloBtn" class="menu-btn solo-btn">Start Solo Game</button>
       <button id="backBtn" class="menu-btn">Back</button>
     </div>
   `;
