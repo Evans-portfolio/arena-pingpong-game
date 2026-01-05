@@ -40,6 +40,7 @@ const config = {
   SCORE_TO_WIN: 5,
   POINTS_PER_PADDLE_HIT: 10, // +10 points for each successful deflection
   POINTS_PER_POWERUP: 50, // +50 points for collecting power-up
+  POINTS_PER_REMAINING_LIFE: 100, // +100 points per remaining life at victory (winner only)
 
   // Power-ups
   POWERUP_SPAWN_MIN_INTERVAL: 10000, // Minimum 10 seconds between spawns (ms)

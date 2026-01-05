@@ -331,6 +331,14 @@ class RulesEngine {
       // Single survivor
       winner = alivePlayers[0];
       winner.survivalTime = gameDuration; // Winner survived the entire game
+      
+      // Award bonus points for remaining lives
+      const remainingLives = winner.lives || 0;
+      const lifeBonus = remainingLives * config.POINTS_PER_REMAINING_LIFE;
+      if (lifeBonus > 0) {
+        winner.score += lifeBonus;
+        console.log(`[RulesEngine] Winner ${winner.name} bonus: +${lifeBonus} points for ${remainingLives} remaining lives. Total: ${winner.score}`);
+      }
     } else if (alivePlayers.length === 0) {
       // All eliminated simultaneously (rare) - highest score wins
       winner = this.getTiebreaker(allPlayers);

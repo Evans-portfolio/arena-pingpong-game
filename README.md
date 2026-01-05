@@ -339,9 +339,11 @@ Performance profiling (FPS)
 **Point System:**
 - **+10 points** per successful paddle hit (deflect ball)
 - **+50 points** per power-up collected (incentivizes risk-taking)
+- **+100 points** per remaining life at victory (winner only)
 - **+0 points** for wall bounces (no paddle involvement)
 - Points tracked per player throughout match
 - Points accumulate until elimination
+- Winner receives bonus for remaining lives (rewards defensive play)
 
 **Winner determination:**
 1. **Last survivor** wins (primary condition)
