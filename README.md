@@ -1,6 +1,6 @@
-# Multi-Player Pong Game
+# Arena Pong - 4-Player Multiplayer Battle
 
-A real-time multiplayer pong game with room-based matchmaking, supporting 1-4 players.
+A real-time multiplayer Pong game with modern neumorphic UI, supporting 1-4 players in an intense battle royale-style arena. Features power-ups, dash mechanics, procedural sound effects, and 60 FPS DOM-based rendering.
 
 ## 🚀 Quick Start
 
@@ -27,24 +27,81 @@ npm run dev
 ### Playing the Game
 1. Open browser to `http://localhost:3000`
 2. **Create Room** or **Join Room** with room code
-3. Wait in lobby for players (or play solo)
-4. Click **Ready** then **Start Game**
-5. Use **Arrow Keys** or **WASD** to move your paddle
+3. Enter your player name
+4. Wait in lobby for players (or play solo)
+5. Click **Ready**, then host clicks **Start Game**
+6. Use **Arrow Keys** or **WASD** to move your paddle
+7. Press **Space** to dash (2x speed boost)
+8. Press **ESC** to pause/resume
 
 ### Multiplayer
 - Share room code with friends (e.g., "ABC123")
-- Network URL: `http://[your-ip]:3000` (shown in server logs)
+- Network URL: `http://[your-ip]:3000` (shown in server logs when server starts)
 - Up to 4 players per room
 - Multiple rooms can run simultaneously
+- Real-time synchronization at 60 FPS
+
+---
+
+## ✨ Features
+
+### 🎮 Core Gameplay
+- **4-player battle arena** with square layout (left/right/top/bottom)
+- **Lives system:** 5 lives per player, lose 1 per goal
+- **Elimination:** Players eliminated at 0 lives become walls
+- **Victory:** Last player standing wins
+- **Scoring:** +10 per paddle hit, +50 per power-up, +100 per remaining life
+
+### 🎨 Modern Neumorphic UI
+- **Dark theme:** Purple/gray background (#2D2D3A) with pink accent (#FF1E5C)
+- **Soft shadows:** Dual-light neumorphic design
+- **Inter font:** Professional Google Fonts typography
+- **Smooth animations:** Hardware-accelerated CSS transforms
+- **No emojis:** Clean icon-based design
+- **Glassmorphism effects:** Semi-transparent overlays with backdrop blur
+
+### ⚡ Power-Ups (5 Types)
+- **⚡ Speed Boost:** +30% paddle speed for 5 seconds
+- **🔷 Enlarge Paddle:** +40% paddle size for 10 seconds
+- **🛡️ Shield:** Blocks next goal (one-time use)
+- **🐌 Slow Ball:** -30% ball speed for 5 seconds (global effect)
+- **❤️ Extra Life:** +1 life (max 5 lives)
+
+### 🎯 Dash Mechanic
+- **Activation:** Press Spacebar
+- **Effect:** 2x speed boost for 0.3 seconds
+- **Cooldown:** 3 seconds
+- **Sound effect:** Whoosh on activation
+
+### 🔊 Procedural Sound Effects
+- **Web Audio API:** No audio files needed
+- **9 sound types:** Paddle hit, wall bounce, goal, life lost, game start/end, elimination, countdown, dash
+- **Dynamic generation:** All sounds generated in real-time
+
+### 🎮 Controls
+- **Movement:** Arrow Keys OR WASD
+- **Dash:** Spacebar (2x speed, 3s cooldown)
+- **Pause:** ESC key
+- **Quit:** Button in pause menu
+
+### 🏆 End Screen
+- **Winner announcement:** Trophy icon with name
+- **Rankings:** 1st/2nd/3rd/4th place badges (gold/silver/bronze)
+- **Statistics:** Lives left (●●○○○), score, survival time
+- **Rematch:** "Play Again" button for quick rematch
+- **Leave:** "Back to Lobby" button to return to room selection
+
+### 🎯 Technical Excellence
+- **60 FPS rendering:** RequestAnimationFrame game loop
+- **No HTML canvas:** Pure DOM-based rendering with CSS
+- **Hardware acceleration:** `translate3d()` on all moving elements
+- **Server-authoritative:** Physics calculated server-side
+- **Real-time sync:** 60 Hz WebSocket updates
+- **Network play:** Accessible from any browser on local network
 
 ---
 
 ## 📁 Architecture
-
-web-game multi-player
-A web-browser multiplayer game 
-
-
 
 ````
 Server-side (Authoritative)
@@ -145,20 +202,7 @@ public/
 │       ├── gameScreen.js
 │       └── endScreen.js
 │
-├── assets/
-│   ├── images/
-│   │   ├── ball-tennis.png
-│   │   ├── paddle-left.png
-│   │   ├── paddle-right.png
-│   │   ├── paddle-top.png
-│   │   └── paddle-bottom.png
-│   │
-│   └── sounds/
-│       ├── hit.wav
-│       ├── score.wav
-│       ├── start.wav
-│       ├── pause.wav
-│       └── win.wav
+└── assets/ (if needed for future expansion)
 
  Shared (Client + Server)
 shared/
@@ -176,87 +220,22 @@ package.json
 
 
 
-Workload Split (3 People)
-This split minimizes overlap, avoids merge chaos, and maps well to skills.
-
- Person 1 — Networking & Server Logic (Backend Lead)
-Primary responsibility:
- Everything authoritative and multiplayer-related
-Owns:
-server/network/
-server/session/
-server/game/gameState.js
-shared/messageContracts.js
-Tasks:
-WebSocket connections
-Lobby & player join flow
-Unique player names
-Host logic (start/pause/quit)
-Server tick & timer
-Broadcasting state
-Handling disconnects
-Review talking points:
-“The server maintains authoritative game state and ensures synchronization between all players.”
-
-Person 2 — Game Logic & Modes (Gameplay Lead)
-Primary responsibility:
-How the game behaves
-Owns:
-server/game/physicsEngine.js
-server/game/rulesEngine.js
-server/game/modeEffects.js
-server/session/modeManager.js
-shared/enums.js
-shared/config.js
-Tasks:
-Ball movement & collisions
-Paddle hitboxes
-Scoring & win conditions
-1/2/3/4 player logic
-Ball size modes
-Paddle size modes
-Speed increase mode
-Fairness guarantees
-Review talking points:
-“All gameplay modifiers are symmetrical and applied equally to all players to maintain fairness.”
-
- Person 3 — Frontend, UI & Performance (Client Lead)
-Primary responsibility:
-What players see, hear, and feel
-Owns:
-public/js/systems/
-public/js/screens/
-All HTML & CSS
-Assets integration
-Performance tuning
-Tasks:
-DOM-based rendering
-requestAnimationFrame loop
-Keyboard input (no glitches)
-Menu overlay (pause/resume/quit)
-Scoreboard & timer UI
-Sound effects
-Performance profiling (FPS)
-```
-´´´
-
 ---
 
-````
-
-## Game Rules
+## 📖 Game Rules
 
 ### 🎮 Core Gameplay
 
-**multi-player** is a battle royale variation of classic Pong in an octagonal arena.
+**Arena Pong** is a battle royale variation of classic Pong in a square arena.
 
 ### 🏟️ Arena & Players
-- **Octagonal field** (8 sides)
-- **2-4 players**, each controls one side
+- **Square arena** (800x800px)
+- **1-4 players**, each controls one side
 - **Player positioning:**
-  - 2 players: opposite sides (top/bottom or left/right)
-  - 3 players: evenly spaced (120° apart)
-  - 4 players: top, bottom, left, right (90° apart)
+  - Solo: 1 player vs passive sides
+  - 2 players: opposite sides (left/right or top/bottom)
+  - 3 players: three sides occupied, one becomes wall
+  - 4 players: left, right, top, bottom (all sides)
 
 ### ❤️ Lives & Elimination
 - Each player starts with **5 lives**
@@ -315,53 +294,49 @@ Performance profiling (FPS)
   - Cannot dash while cooldown active
   - Cooldown tracked per player in game state
 
-### 🕹️ Controls (Person 3 responsibility)
+### 🕹️ Controls
 - **Arrow Keys / WASD:** Move paddle along assigned side
-- **Space:** Dash boost (2 second cooldown)
+- **Space:** Dash boost (3 second cooldown after 0.3s duration)
+- **ESC:** Pause/resume game
 - Movement input handled client-side, validated server-side
+- Controls hint displayed at bottom of screen during gameplay
 
 ### ⏱️ Game Timer
-- **Counts up** from 0:00.000 (MM:SS.mmm format)
-- Starts when game begins (all players ready)
-- Tracked server-side in `utils/timer.js`
-- Synchronized to all clients every frame (60 FPS)
+- **Counts up** from 0:00 (M:SS format)
+- Starts after 3-second countdown
+- Tracked server-side
+- Synchronized to all clients at 60 FPS
 - Used for:
   - Player survival time calculation
-  - Power-up spawn intervals
+  - Power-up spawn intervals (10-15 seconds)
   - Dash cooldown tracking
   - Final match statistics
 - Pauses when game is paused
+- Displayed at top center of arena
 
 ### 🏆 Scoring Logic
 - **Primary:** Survival-based elimination (last player standing wins)
 - **Secondary:** Point system for tiebreaker and stats
 
 **Point System:**
-- **+10 points** per successful paddle hit (deflect ball)
-- **+50 points** per power-up collected (incentivizes risk-taking)
-- **+0 points** for wall bounces (no paddle involvement)
-- **+100 points** per remaining life at game end (survival bonus)
-- Points tracked per player throughout match
-- Points accumulate until elimination
-- Remaining lives converted to points when game ends
+- **+10 points** per successful paddle hit
+- **+50 points** per power-up collected
+- **+100 points** per remaining life at victory (winner only)
+- Points tracked in HUD in real-time
 
 **Winner determination:**
 1. **Last survivor** wins (primary condition)
-2. If multiple players eliminated simultaneously (rare edge case):
+2. If multiple players eliminated simultaneously:
    - Higher total points wins
-   - Equal points → higher survival time wins
+   - Equal points → longer survival time wins
    - Still equal → random selection
 
 **End screen displays:**
-- Winner name
-- All players' survival times
-- All players' total points
-- Elimination order (1st out, 2nd out, etc.)
-
-**Implementation notes:**
-- Track `playerScore` alongside `playerLives` in game state
-- Increment score in `physicsEngine.js` on paddle collision
-- Include in final stats broadcast
+- Winner announcement with trophy icon
+- Rankings table with 1st/2nd/3rd/4th badges
+- Lives left (visual dots: ●●○○○)
+- Total points per player
+- Survival time per player
 
 ### ⚖️ Fairness Requirements
 - All players have **identical paddle sizes**
@@ -370,27 +345,162 @@ Performance profiling (FPS)
 - Ball spawn angles equally distributed
 - Physics deterministic (same input = same output)
 
-### 🌟 Power-ups (Bonus Feature)
-Optional collectibles with server-side spawn logic:
+### 🌟 Power-ups
+Collectibles spawn randomly in the arena with visual indicators:
 
 **Spawn mechanics:**
-- Random position inside arena (not in goal zones)
-- Spawn interval: 10-15 seconds
-- Max 2 active power-ups on field
-- Collision: Ball touches power-up → activates for last paddle owner
+- Random position inside arena (100px margin from edges)
+- Spawn interval: 10-15 seconds between spawns
+- Max 2 active power-ups on field simultaneously
+- Collection: Paddle touches power-up → activates
+- Worth +50 points when collected
 
 **Types:**
-1. **Speed Boost** (5s duration)
-   - Paddle movement speed +30%
-   
-2. **Enlarge Paddle** (10s duration)
-   - Paddle size +40%
-   
-3. **Shield** (one-time)
-   - Next goal doesn't remove life (acts as temporary wall)
-   
-4. **Slow Ball** (5s duration)
-   - Ball speed -30% (affects all players)
-   
-5. **Extra Life** (instant)
-   - +1 life (max 5)
+1. **⚡ Speed Boost** (5s duration)
+   - +30% paddle movement speed
+   - Stacks with dash mechanic
+
+2. **🔷 Enlarge Paddle** (10s duration)
+   - +40% paddle size
+   - Easier to defend
+
+3. **🛡️ Shield** (one-time use)
+   - Blocks next goal completely
+   - Visual boundary effect shows activation
+
+4. **🐌 Slow Ball** (5s duration)
+   - -30% ball speed (global effect)
+   - Affects all players equally
+
+5. **❤️ Extra Life** (instant)
+   - +1 life (max 5 lives total)
+   - Immediate effect
+
+**Visual indicators:**
+- Power-ups displayed as colored symbols in arena
+- Legend shown at bottom of screen
+- Active effects shown in HUD
+
+---
+
+## 🔧 Technical Details
+
+### Performance
+- **Client FPS:** 60 FPS using `requestAnimationFrame()`
+- **Server Tick Rate:** 60 Hz (16.67ms per tick)
+- **Rendering:** DOM-based with CSS `translate3d()` hardware acceleration
+- **No Canvas:** Pure HTML/CSS rendering for compatibility
+- **Network Protocol:** WebSocket for real-time bidirectional communication
+
+### Browser Requirements
+- Modern browser with ES6 module support
+- Web Audio API support (for sound effects)
+- WebSocket support
+- CSS3 transforms and animations
+
+### Network Configuration
+- **Port:** 3000 (configurable via `PORT` environment variable)
+- **Protocol:** HTTP + WebSocket (ws://)
+- **Local access:** `http://localhost:3000`
+- **Network access:** `http://[your-local-ip]:3000`
+- **Firewall:** Ensure port 3000 is open for network play
+
+### File Structure Highlights
+- **No assets required:** All sounds generated procedurally via Web Audio API
+- **Single HTML file:** `public/index.html` serves entire application
+- **Modular JS:** ES6 modules with clear separation of concerns
+- **Shared config:** `shared/config.js` contains all game constants
+- **Server-authoritative:** All physics and game logic runs on server
+
+### Configuration
+Edit `shared/config.js` to customize:
+- Arena size (default: 800x800px)
+- Paddle dimensions (default: 80x15px)
+- Ball speed (default: 5px/frame, max: 15px/frame)
+- Lives count (default: 5 per player)
+- Power-up spawn intervals (default: 10-15 seconds)
+- Dash cooldown (default: 3 seconds)
+- And more...
+
+---
+
+## 🎨 UI/UX Features
+
+### Neumorphic Design System
+- **Color Palette:**
+  - Background: `#2D2D3A` (dark purple-gray)
+  - Cards: `#32323F` (elevated surfaces)
+  - Accent: `#FF1E5C` (pink/magenta)
+  - Text: `#E8E8F0` (light gray)
+
+- **Shadow System:**
+  - Raised elements: Dual shadows (dark bottom-right, light top-left)
+  - Inset elements: Reversed shadows for pressed effect
+  - Hover: Pink glow effect (`rgba(255, 30, 92, 0.4)`)
+
+- **Typography:**
+  - Font: Inter (Google Fonts)
+  - Weights: 400, 500, 600, 700, 800
+
+### Responsive Elements
+- Controls hint always visible during gameplay
+- Power-up legend at bottom of screen
+- HUD adapts to 2-4 players (grid layout for 3-4 players)
+- Toast notifications for game events
+- Pause menu overlay with permission system
+
+### Visual Feedback
+- Paddle colors: Green (left), Red (right), Blue (top), Orange (bottom)
+- Paddle glow effects matching colors
+- Lives indicator: Filled dots (●) vs empty dots (○)
+- Score updates in real-time
+- Smooth CSS transitions (0.2s duration)
+
+---
+
+## 🐛 Troubleshooting
+
+### Server won't start
+- Check if port 3000 is already in use: `lsof -i :3000`
+- Kill existing process or change port in `shared/config.js`
+
+### Players can't connect over network
+- Verify firewall allows port 3000
+- Check local IP address matches server output
+- Ensure all devices on same network
+- Try disabling VPN if active
+
+### Sound not working
+- Click anywhere on page first (browser requires user interaction)
+- Check browser console for Web Audio API errors
+- Ensure browser supports Web Audio API
+
+### Game feels laggy
+- Check network latency (ping server IP)
+- Close other bandwidth-heavy applications
+- Ensure server has adequate CPU resources
+- Check browser performance (should be 60 FPS)
+
+### Pause menu not working
+- Ensure ESC key isn't captured by browser
+- Check browser console for errors
+- Only pauser can resume (by design)
+
+---
+
+## 📝 License
+
+MIT License - Feel free to use and modify for your projects!
+
+---
+
+## 🙏 Credits
+
+Built with:
+- **Node.js** - Server runtime
+- **Express** - HTTP server
+- **ws** - WebSocket library
+- **Google Fonts (Inter)** - Typography
+- **Web Audio API** - Procedural sound generation
+
+Design inspired by modern neumorphic UI principles.
