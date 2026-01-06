@@ -496,6 +496,13 @@ MIT License - Feel free to use and modify for your projects!
 
 ## 🙏 Credits
 
+### Development Team
+- **Ekku Eemeli Lainio** - Developer
+- **Evans Kirui 2** - Developer
+- **Oleg Synelnykov
+ 3** - Developer
+
+### Technologies
 Built with:
 - **Node.js** - Server runtime
 - **Express** - HTTP server
