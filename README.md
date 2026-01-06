@@ -488,13 +488,6 @@ Edit `shared/config.js` to customize:
 
 ---
 
-## 📝 License
-
-MIT License - Feel free to use and modify for your projects!
-
----
-
-## 🙏 Credits
 
 ### Development Team
 - **Ekku Eemeli Lainio** 1 - Developer
