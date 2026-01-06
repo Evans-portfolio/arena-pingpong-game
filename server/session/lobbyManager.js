@@ -4,7 +4,6 @@
  */
 
 const MessageType = require('../network/messageTypes');
-const config = require('../../shared/config');
 const modeManager = require('./modeManager');
 
 class LobbyManager {
@@ -13,6 +12,7 @@ class LobbyManager {
     this.playerManager = null;
     this.sessionState = null;
     this.websocketManager = null;
+    this.room = null; // Reference to parent room
   }
 
   /**
@@ -22,6 +22,7 @@ class LobbyManager {
     this.playerManager = dependencies.playerManager;
     this.sessionState = dependencies.sessionState;
     this.websocketManager = dependencies.websocketManager;
+    this.room = dependencies.room; // Store room reference
   }
 
   /**
@@ -134,16 +135,17 @@ class LobbyManager {
     const playerCount = this.playerManager.getPlayerCount();
     const readyCount = this.playerManager.getReadyPlayers().length;
 
-    // Need minimum players
-    if (playerCount < config.MIN_PLAYERS_TO_START) {
-      return false;
+    // For solo mode: allow 1 player
+    if (this.room && this.room.isSoloMode) {
+      return playerCount === 1;
     }
 
-    // All players must be ready (or just 1 player for solo)
-    if (playerCount === 1) {
-      return true; // Solo player doesn't need to ready
+    // For multiplayer mode: require 2-4 players
+    if (playerCount < 2) {
+      return false; // Multiplayer requires at least 2 players
     }
 
+    // All players must be ready in multiplayer
     return readyCount === playerCount;
   }
 

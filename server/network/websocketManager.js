@@ -107,6 +107,7 @@ class WebSocketManager {
   handleCreateRoom(ws, payload) {
     const playerName = this.sanitizePlayerName(payload.playerName);
     const roomName = payload.roomName || null;
+    const isSoloMode = payload.isSoloMode || false; // Check if solo mode
 
     // Check if name is valid
     if (!playerName || playerName.length === 0) {
@@ -118,7 +119,7 @@ class WebSocketManager {
     const playerId = uuidv4();
 
     // Create room (returns roomId and room object)
-    const { roomId, room } = this.roomManager.createRoom(playerId, playerName, roomName);
+    const { roomId, room } = this.roomManager.createRoom(playerId, playerName, roomName, isSoloMode);
 
     // Store connection BEFORE adding player to lobby (so broadcasts work)
     this.connections.set(playerId, {

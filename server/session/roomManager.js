@@ -11,13 +11,14 @@ const GameState = require('../game/gameState');
 const { SessionState } = require('../../shared/enums');
 
 class Room {
-  constructor(roomId, hostPlayerId, hostPlayerName, roomName, websocketManager) {
+  constructor(roomId, hostPlayerId, hostPlayerName, roomName, websocketManager, isSoloMode = false) {
     this.roomId = roomId;
     this.roomName = roomName || `${hostPlayerName}'s Room`;
     this.hostPlayerId = hostPlayerId;
     this.createdAt = Date.now();
     this.maxPlayers = 4;
     this.websocketManager = websocketManager;
+    this.isSoloMode = isSoloMode; // Track if this is a solo game
 
     // Game settings (defaults)
     this.settings = {
@@ -47,7 +48,8 @@ class Room {
     this.lobbyManager.initialize({
       playerManager: this.playerManager,
       sessionState: this.sessionState,
-      websocketManager: this.websocketManager
+      websocketManager: this.websocketManager,
+      room: this // Pass room reference
     });
 
     this.lobbyManager.setRoomId(this.roomId);
@@ -150,14 +152,15 @@ class RoomManager {
   /**
    * Create a new room
    */
-  createRoom(hostPlayerId, hostPlayerName, roomName) {
+  createRoom(hostPlayerId, hostPlayerName, roomName, isSoloMode = false) {
     const roomId = this.generateRoomCode();
-    const room = new Room(roomId, hostPlayerId, hostPlayerName, roomName, this.websocketManager);
+    const room = new Room(roomId, hostPlayerId, hostPlayerName, roomName, this.websocketManager, isSoloMode);
 
     this.rooms.set(roomId, room);
     this.playerRooms.set(hostPlayerId, roomId);
 
-    console.log(`[RoomManager] Room created: ${roomId} by ${hostPlayerName}`);
+    const modeType = isSoloMode ? 'Solo' : 'Multiplayer';
+    console.log(`[RoomManager] ${modeType} room created: ${roomId} by ${hostPlayerName}`);
     return { roomId, room };
   }
 

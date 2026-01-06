@@ -77,8 +77,8 @@ function showSoloSetup() {
       return;
     }
 
-    // Create a solo room
-    send('create_room', { playerName, roomName: 'Solo Game' });
+    // Create a solo room with isSoloMode flag
+    send('create_room', { playerName, roomName: 'Solo Game', isSoloMode: true });
   };
 
   document.getElementById('backBtn').onclick = renderModeSelection;
