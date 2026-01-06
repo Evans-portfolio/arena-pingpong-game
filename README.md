@@ -497,10 +497,9 @@ MIT License - Feel free to use and modify for your projects!
 ## 🙏 Credits
 
 ### Development Team
-- **Ekku Eemeli Lainio** - Developer
+- **Ekku Eemeli Lainio** 1 - Developer
 - **Evans Kirui 2** - Developer
-- **Oleg Synelnykov
- 3** - Developer
+- **Oleg Synelnykov 3** - Developer
 
 ### Technologies
 Built with:
