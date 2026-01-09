@@ -13,11 +13,12 @@ export function initScaler() {
     // Height is dynamic (content-driven). Forcing a fixed height here causes
     // flexbox to shrink the arena, which desyncs it from server coordinates.
     gameContainer.style.height = 'auto';
-    // Center it absolutely to make scaling pivot easier
-    gameContainer.style.position = 'absolute';
+    // Center it relative to the viewport to make scaling stable across layouts
+    gameContainer.style.position = 'fixed';
     gameContainer.style.left = '50%';
     gameContainer.style.top = '50%';
     gameContainer.style.transformOrigin = 'center center';
+    gameContainer.style.willChange = 'transform';
 
     // Disable CSS responsive behavior to prevent conflicts
     // We can do this by overriding the variables if needed, 
@@ -28,34 +29,68 @@ export function initScaler() {
     gameContainer.style.setProperty('--arena-width', '800px');
     gameContainer.style.setProperty('--arena-height', '800px');
 
+    function getViewportSize() {
+        // Prefer visualViewport when available (handles mobile UI bars / zoom better)
+        const vv = window.visualViewport;
+        if (vv) {
+            return { width: vv.width, height: vv.height };
+        }
+
+        // clientWidth/clientHeight are less sensitive to scrollbars than innerWidth/innerHeight
+        const root = document.documentElement;
+        return { width: root.clientWidth, height: root.clientHeight };
+    }
+
     function resize() {
-        const windowWidth = window.innerWidth;
-        const windowHeight = window.innerHeight;
+        const { width: viewportWidth, height: viewportHeight } = getViewportSize();
 
         // Use actual content height so the arena can stay 800px tall.
         // (Transforms do not affect scrollHeight.)
         const contentHeight = gameContainer.scrollHeight || 1000;
 
         // Calculate available space
-        const scaleX = windowWidth / BASE_WIDTH;
-        const scaleY = windowHeight / contentHeight;
+        const scaleX = viewportWidth / BASE_WIDTH;
+        const scaleY = viewportHeight / contentHeight;
 
         // Keep aspect ratio, fit within screen
         // Subtract a small margin (e.g. 20px) to avoid scrollbars
-        const scale = Math.min(scaleX, scaleY) * 0.95;
+        const scale = Math.max(0.1, Math.min(scaleX, scaleY) * 0.95);
 
         gameContainer.style.transform = `translate(-50%, -50%) scale(${scale})`;
     }
 
-    window.addEventListener('resize', resize);
+    let scheduled = false;
+    function scheduleResize() {
+        if (scheduled) return;
+        scheduled = true;
+        requestAnimationFrame(() => {
+            scheduled = false;
+            resize();
+        });
+    }
+
+    window.addEventListener('resize', scheduleResize);
+    if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', scheduleResize);
+        window.visualViewport.addEventListener('scroll', scheduleResize);
+    }
 
     // Initial call
-    resize();
+    scheduleResize();
+
+    // Re-scale when content height changes (fonts, HUD changes, legend wrapping, etc.)
+    const resizeObserver = new ResizeObserver(() => scheduleResize());
+    resizeObserver.observe(gameContainer);
+
+    // Fonts can load after first paint and change metrics -> re-scale once ready
+    if (document.fonts && typeof document.fonts.ready?.then === 'function') {
+        document.fonts.ready.then(() => scheduleResize());
+    }
 
     // Also observe mutations in case game becomes visible later
     const observer = new MutationObserver(() => {
         if (!gameContainer.hidden) {
-            resize();
+            scheduleResize();
         }
     });
     observer.observe(gameContainer, { attributes: true, attributeFilter: ['hidden'] });
