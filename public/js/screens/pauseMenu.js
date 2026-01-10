@@ -8,11 +8,30 @@ import { send } from '../network/socketClient.js';
 let currentPauserId = null;
 let currentPlayerId = null;
 
+// Keep current player ID in sync even if localStorage is unavailable
+// (e.g. some Safari/macOS privacy modes) or if init order varies.
+document.addEventListener('server-message', (e) => {
+  const msg = e.detail;
+  if (!msg) return;
+  if (msg.type === 'room_created' || msg.type === 'room_joined') {
+    if (msg.payload && msg.payload.playerId) {
+      currentPlayerId = String(msg.payload.playerId);
+      try {
+        sessionStorage.setItem('currentPlayerId', currentPlayerId);
+      } catch {
+        // Ignore storage failures in strict privacy contexts.
+      }
+    }
+  }
+});
+
 /**
  * Initialize pause menu system
  */
 export function initPauseMenu(playerId) {
-  currentPlayerId = playerId;
+  if (playerId) {
+    currentPlayerId = String(playerId);
+  }
   
   // Ensure pause menu is hidden initially
   const pauseMenu = document.getElementById('pauseMenu');
@@ -20,7 +39,8 @@ export function initPauseMenu(playerId) {
     pauseMenu.hidden = true;
   }
   
-  // ESC key handler
+  // ESC key handler (avoid duplicate registration if init called again)
+  document.removeEventListener('keydown', handleEscKey);
   document.addEventListener('keydown', handleEscKey);
   
   // Menu button handlers
@@ -49,14 +69,41 @@ export function initPauseMenu(playerId) {
  * Handle ESC key press
  */
 function handleEscKey(e) {
-  if (e.key === 'Escape') {
-    // Only send pause if game is running (not already paused)
-    const pauseMenu = document.getElementById('pauseMenu');
-    if (pauseMenu && pauseMenu.hidden) {
-      console.log('[PauseMenu] ESC pressed - requesting pause');
-      send('pause_game');
-    }
+  if (e.key !== 'Escape') return;
+  if (e.repeat) return;
+
+  const pauseMenu = document.getElementById('pauseMenu');
+  if (!pauseMenu) return;
+
+  // Toggle behavior:
+  // - When running: ESC pauses
+  // - When paused: ESC resumes (only for the player who paused)
+  if (pauseMenu.hidden) {
+    console.log('[PauseMenu] ESC pressed - requesting pause');
+    e.preventDefault();
+    send('pause_game');
+    return;
   }
+
+  const hasPlayerId = Boolean(currentPlayerId);
+  const canResume = currentPauserId && (!hasPlayerId || String(currentPauserId) === String(currentPlayerId));
+
+  if (canResume) {
+    console.log('[PauseMenu] ESC pressed - requesting resume', {
+      currentPlayerId,
+      currentPauserId,
+      hasPlayerId,
+    });
+    e.preventDefault();
+    send('resume_game');
+    return;
+  }
+
+  console.log('[PauseMenu] ESC pressed - resume blocked (not pauser)', {
+    currentPlayerId,
+    currentPauserId,
+    hasPlayerId,
+  });
 }
 
 /**
@@ -72,7 +119,7 @@ export function showPauseMenu(pausedBy, pausedById) {
     return;
   }
   
-  currentPauserId = pausedById;
+  currentPauserId = String(pausedById);
   
   const pauseMenu = document.getElementById('pauseMenu');
   const pauserName = document.getElementById('pauserName');
@@ -89,8 +136,11 @@ export function showPauseMenu(pausedBy, pausedById) {
     pauserName.textContent = pausedBy;
   }
   
-  // Enable/disable resume button based on who paused
-  const canResume = pausedById === currentPlayerId;
+  // Enable/disable resume button based on who paused.
+  // If we don't know our playerId (privacy/incognito modes), don't lock the UI;
+  // let the server enforce the "only pauser can resume" rule.
+  const hasPlayerId = Boolean(currentPlayerId);
+  const canResume = !hasPlayerId || String(pausedById) === String(currentPlayerId);
   if (resumeBtn) {
     resumeBtn.disabled = !canResume;
   }
@@ -98,7 +148,7 @@ export function showPauseMenu(pausedBy, pausedById) {
   // Update hint text
   if (pauseHint) {
     if (canResume) {
-      pauseHint.textContent = 'You can resume the game';
+      pauseHint.textContent = hasPlayerId ? 'You can resume the game' : 'Press Resume to request resume';
     } else {
       pauseHint.textContent = `Only ${pausedBy} can resume`;
     }

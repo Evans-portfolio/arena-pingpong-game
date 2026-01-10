@@ -5,3 +5,5 @@ test-results/
 scripts/
 playwright/
 playwright-report/
+log.txt
+log2.txt

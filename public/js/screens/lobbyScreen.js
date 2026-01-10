@@ -147,11 +147,22 @@ document.addEventListener('server-message', (e) => {
   const msg = e.detail;
   if (msg.type === 'room_created' || msg.type === 'room_joined') {
     currentPlayerId = msg.payload.playerId;
-    // Store in localStorage for notifications
-    localStorage.setItem('currentPlayerId', currentPlayerId);
+
+    // Store per-tab so multiple tabs/windows don't overwrite each other's identity.
+    // (localStorage is shared across tabs, including incognito windows.)
+    try {
+      sessionStorage.setItem('currentPlayerId', String(currentPlayerId));
+    } catch {
+      // Ignore storage failures in strict privacy contexts.
+    }
   }
 });
 
 function getCurrentPlayerId() {
-  return currentPlayerId;
+  if (currentPlayerId) return currentPlayerId;
+  try {
+    return sessionStorage.getItem('currentPlayerId');
+  } catch {
+    return null;
+  }
 }

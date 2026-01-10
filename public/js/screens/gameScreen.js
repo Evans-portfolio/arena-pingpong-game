@@ -37,7 +37,20 @@ export function showGameScreen(socket, msg) {
   }
 
   // Initialize pause menu system with current player ID
-  const currentPlayerId = localStorage.getItem('currentPlayerId');
+  let currentPlayerId = null;
+  try {
+    currentPlayerId = sessionStorage.getItem('currentPlayerId');
+  } catch {
+    // ignore
+  }
+  if (!currentPlayerId) {
+    // Backward-compat fallback (older builds stored this in localStorage)
+    try {
+      currentPlayerId = localStorage.getItem('currentPlayerId');
+    } catch {
+      // ignore
+    }
+  }
   initPauseMenu(currentPlayerId);
 
   // Setup old menu controls (kept for compatibility)

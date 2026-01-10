@@ -123,7 +123,19 @@ function handlePlayerLeft(payload) {
   // Show notification if host changed
   if (wasHost && newHost) {
     // Get current player ID
-    const currentPlayerId = localStorage.getItem('currentPlayerId');
+    let currentPlayerId = null;
+    try {
+      currentPlayerId = sessionStorage.getItem('currentPlayerId');
+    } catch {
+      // ignore
+    }
+    if (!currentPlayerId) {
+      try {
+        currentPlayerId = localStorage.getItem('currentPlayerId');
+      } catch {
+        // ignore
+      }
+    }
 
     if (currentPlayerId === newHost) {
       showNotification('You are now the host!', 'success');
