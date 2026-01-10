@@ -1,1 +1,7 @@
 node_modules/
+playwright-gallery.html
+playwright.config.cjs
+test-results/
+scripts/
+playwright/
+playwright-report/

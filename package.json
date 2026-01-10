@@ -8,7 +8,17 @@
     "stop": "pkill -f 'node server/index.js' || true",
     "restart": "npm run stop && sleep 1 && npm start",
     "dev": "nodemon server/index.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "pw:install": "playwright install",
+    "pw:test": "playwright test",
+    "pw:all": "playwright test",
+    "pw:chromium": "playwright test --project=chromium-desktop",
+    "pw:firefox": "playwright test --project=firefox-desktop",
+    "pw:webkit": "playwright test --project=webkit-desktop",
+    "pw:iphone": "playwright test --project=webkit-iphone",
+    "pw:gallery": "node scripts/pw-gallery.cjs",
+    "pw:compare": "npm run pw:all && npm run pw:gallery",
+    "pw:report": "playwright show-report"
   },
   "keywords": [
     "multiplayer",
@@ -24,6 +34,7 @@
     "uuid": "^9.0.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.50.0",
     "nodemon": "^3.0.1"
   },
   "engines": {
