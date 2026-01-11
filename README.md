@@ -87,6 +87,14 @@ In the tunnel output, find the `https://…trycloudflare.com` URL (it looks like
 https://xxxx-xxxx-xxxx.trycloudflare.com
 ```
 
+Example:
+```
+2026-01-11T11:53:13Z INF +--------------------------------------------------------------------------------------------+
+2026-01-11T11:53:13Z INF |  Your quick Tunnel has been created! Visit it at (it may take some time to be reachable):  |
+2026-01-11T11:53:13Z INF |  https://liabilities-image-works-mortgage.trycloudflare.com                                |
+2026-01-11T11:53:13Z INF +--------------------------------------------------------------------------------------------+
+```
+
 That `https://…` link is what you share with other players.
 
 #### 4) How to invite players
