@@ -36,10 +36,67 @@ npm run dev
 
 ### Multiplayer
 - Share room code with friends (e.g., "ABC123")
-- Network URL: `http://[your-ip]:3000` (shown in server logs when server starts)
+- LAN URL: `http://[your-local-ip]:3000` (devices on the same Wi‑Fi/LAN)
+- Public URL (Internet): use **Cloudflare Tunnel** (section below)
 - Up to 4 players per room
 - Multiple rooms can run simultaneously
 - Real-time synchronization at 60 FPS
+
+### Public URL via Cloudflare Tunnel (Recommended)
+
+If you can’t deploy the server publicly, you can still satisfy “join from any browser via URL” using Cloudflare Quick Tunnel.
+
+#### 1) Install `cloudflared`
+
+macOS (Homebrew):
+```bash
+brew install cloudflared
+```
+
+Windows (winget):
+```bash
+winget install Cloudflare.cloudflared
+```
+
+Linux / WSL (download binary, x64):
+```bash
+mkdir -p ~/.local/bin
+curl -L https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 -o ~/.local/bin/cloudflared
+chmod +x ~/.local/bin/cloudflared
+~/.local/bin/cloudflared --version
+```
+
+#### 2) Start the game server
+```bash
+npm start
+```
+
+#### 3) Start the tunnel (gives you a public HTTPS link)
+Open a second terminal in the same folder:
+```bash
+cloudflared tunnel --url http://localhost:3000
+```
+
+If your shell can’t find `cloudflared`, run it with the full path (Linux/WSL example):
+```bash
+~/.local/bin/cloudflared tunnel --url http://localhost:3000
+```
+
+In the tunnel output, find the `https://…trycloudflare.com` URL (it looks like this):
+```text
+https://xxxx-xxxx-xxxx.trycloudflare.com
+```
+
+That `https://…` link is what you share with other players.
+
+#### 4) How to invite players
+- Open the public `https://…trycloudflare.com` link in your browser.
+- Create a room.
+- In the Lobby, use **Copy invite link** (or share the **Room code**).
+
+Notes:
+- The Quick Tunnel URL changes every time you restart `cloudflared`.
+- For tunnel demos, have all players use the same public `https://…` URL (don’t mix with `http://localhost:3000`).
 
 ---
 
@@ -218,7 +275,7 @@ Root
 README.md
 package.json
 
-
+````
 
 ---
 
@@ -400,9 +457,10 @@ Collectibles spawn randomly in the arena with visual indicators:
 
 ### Network Configuration
 - **Port:** 3000 (configurable via `PORT` environment variable)
-- **Protocol:** HTTP + WebSocket (ws://)
+- **Protocol:** HTTP/HTTPS + WebSocket (ws:// or wss:// depending on the page URL)
 - **Local access:** `http://localhost:3000`
-- **Network access:** `http://[your-local-ip]:3000`
+- **LAN access:** `http://[your-local-ip]:3000`
+- **Public access:** use Cloudflare Tunnel to get an `https://…trycloudflare.com` URL
 - **Firewall:** Ensure port 3000 is open for network play
 
 ### File Structure Highlights

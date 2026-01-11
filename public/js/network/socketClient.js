@@ -1,7 +1,8 @@
 let socket;
 
 export function connectSocket(onMessage) {
-  socket = new WebSocket(`ws://${location.host}`);
+  const wsProtocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  socket = new WebSocket(`${wsProtocol}//${location.host}`);
 
   socket.onopen = () => {
     console.log('[WebSocket] Connected to server');

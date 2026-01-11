@@ -120,7 +120,6 @@ function showCreateRoom() {
     <input id="playerName" type="text" placeholder="Enter your name" maxlength="20" />
     <input id="roomName" type="text" placeholder="Room name (optional)" maxlength="30" />
     <button id="createBtn">Create Room</button>
-    <button id="backBtn">Back</button>
   `;
 
   document.getElementById('createBtn').onclick = () => {
@@ -144,7 +143,9 @@ function showCreateRoom() {
     send('create_room', { playerName, roomName });
   };
 
-  document.getElementById('backBtn').onclick = renderRoomMenu;
+  // Use the existing Multiplayer menu Back button to go back one step.
+  const backBtn = document.getElementById('backBtn');
+  if (backBtn) backBtn.onclick = renderRoomMenu;
 }
 
 function showJoinRoom() {
@@ -156,7 +157,6 @@ function showJoinRoom() {
     <input id="playerName" type="text" placeholder="Enter your name" maxlength="20" />
     <input id="roomCode" type="text" placeholder="Enter room code (e.g. ABC123)" maxlength="6" style="text-transform: uppercase" />
     <button id="joinBtn">Join Room</button>
-    <button id="backBtn">Back</button>
   `;
 
   document.getElementById('joinBtn').onclick = () => {
@@ -183,7 +183,9 @@ function showJoinRoom() {
     send('join_room', { playerName, roomId });
   };
 
-  document.getElementById('backBtn').onclick = renderRoomMenu;
+  // Use the existing Multiplayer menu Back button to go back one step.
+  const backBtn = document.getElementById('backBtn');
+  if (backBtn) backBtn.onclick = renderRoomMenu;
 }
 
 export function showJoinRoomPrefilled(roomId) {
@@ -234,13 +236,14 @@ function showBrowseRooms() {
     <h2>Available Rooms</h2>
     <div id="roomsList">Loading...</div>
     <input id="playerName" type="text" placeholder="Enter your name" maxlength="20" />
-    <button id="backBtn">Back</button>
   `;
 
   // Request room list
   send('list_rooms', {});
 
-  document.getElementById('backBtn').onclick = renderRoomMenu;
+  // Use the existing Multiplayer menu Back button to go back one step.
+  const backBtn = document.getElementById('backBtn');
+  if (backBtn) backBtn.onclick = renderRoomMenu;
 }
 
 export function handleRoomList(rooms) {
