@@ -4,8 +4,11 @@
 
 import { send } from '../network/socketClient.js';
 import { enable } from '../systems/audioSystem.js';
+import { setRoomContext } from '../shared/roomContext.js';
+import { rerenderLobby } from './lobbyScreen.js';
 
 let currentScreen = 'mode'; // 'mode', 'menu', 'create', 'join', 'solo'
+let lastEnteredRoomName = '';
 
 export function showRoomScreen() {
   console.log('[RoomScreen] Showing room screen...');
@@ -77,6 +80,9 @@ function showSoloSetup() {
       return;
     }
 
+    // Ensure lobby hides multiplayer-only invite UI.
+    setRoomContext({ roomName: 'Solo Game', isSoloMode: true });
+
     // Create a solo room with isSoloMode flag
     send('create_room', { playerName, roomName: 'Solo Game', isSoloMode: true });
   };
@@ -86,6 +92,7 @@ function showSoloSetup() {
 
 function renderRoomMenu() {
   currentScreen = 'menu';
+  setRoomContext({ isSoloMode: false });
   const lobbyDiv = document.getElementById('lobby');
   lobbyDiv.innerHTML = `
     <h1>Multiplayer</h1>
@@ -106,6 +113,7 @@ function renderRoomMenu() {
 
 function showCreateRoom() {
   currentScreen = 'create';
+  setRoomContext({ isSoloMode: false });
   const content = document.getElementById('roomContent');
   content.innerHTML = `
     <h2>Create Room</h2>
@@ -119,9 +127,18 @@ function showCreateRoom() {
     const playerName = document.getElementById('playerName').value.trim();
     const roomName = document.getElementById('roomName').value.trim();
 
+    lastEnteredRoomName = roomName;
+
     if (!playerName) {
       alert('Please enter your name');
       return;
+    }
+
+    // Prevent double-submit (which can cause `create_room` to be sent again after join).
+    const btn = document.getElementById('createBtn');
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = 'Creating...';
     }
 
     send('create_room', { playerName, roomName });
@@ -132,11 +149,12 @@ function showCreateRoom() {
 
 function showJoinRoom() {
   currentScreen = 'join';
+  setRoomContext({ isSoloMode: false });
   const content = document.getElementById('roomContent');
   content.innerHTML = `
     <h2>Join Room</h2>
     <input id="playerName" type="text" placeholder="Enter your name" maxlength="20" />
-    <input id="roomCode" type="text" placeholder="Enter room code" maxlength="6" style="text-transform: uppercase" />
+    <input id="roomCode" type="text" placeholder="Enter room code (e.g. ABC123)" maxlength="6" style="text-transform: uppercase" />
     <button id="joinBtn">Join Room</button>
     <button id="backBtn">Back</button>
   `;
@@ -155,10 +173,58 @@ function showJoinRoom() {
       return;
     }
 
+    // Prevent double-submit.
+    const btn = document.getElementById('joinBtn');
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = 'Joining...';
+    }
+
     send('join_room', { playerName, roomId });
   };
 
   document.getElementById('backBtn').onclick = renderRoomMenu;
+}
+
+export function showJoinRoomPrefilled(roomId) {
+  // Ensure lobby is visible
+  hideAllScreens();
+  document.getElementById('lobby').hidden = false;
+
+  currentScreen = 'join';
+  setRoomContext({ isSoloMode: false });
+  const lobbyDiv = document.getElementById('lobby');
+  lobbyDiv.innerHTML = `
+    <h1>Join Room</h1>
+    <div id="roomContent">
+      <h2>Enter your name</h2>
+      <input id="playerName" type="text" placeholder="Enter your name" maxlength="20" />
+      <h3>Room code</h3>
+      <input id="roomCode" type="text" placeholder="ABC123" maxlength="6" style="text-transform: uppercase" value="${String(roomId || '').toUpperCase()}" />
+      <button id="joinBtn" class="menu-btn">Join Room</button>
+      <button id="backBtn" class="menu-btn">Back</button>
+    </div>
+  `;
+
+  document.getElementById('joinBtn').onclick = () => {
+    enable();
+    const playerName = document.getElementById('playerName').value.trim();
+    const roomIdValue = document.getElementById('roomCode').value.trim().toUpperCase();
+
+    if (!playerName) {
+      alert('Please enter your name');
+      return;
+    }
+
+    if (!roomIdValue) {
+      alert('Please enter room code');
+      return;
+    }
+
+    send('join_room', { playerName, roomId: roomIdValue });
+  };
+
+  document.getElementById('backBtn').onclick = renderModeSelection;
 }
 
 function showBrowseRooms() {
@@ -215,14 +281,49 @@ export function handleRoomList(rooms) {
 
 export function handleRoomCreated(data) {
   console.log('Room created:', data);
-  // The lobby screen will be shown when we receive lobby_update
+  const roomId = data?.roomId ? String(data.roomId).toUpperCase() : null;
+  if (roomId) {
+    if (currentScreen === 'solo') {
+      setRoomContext({ roomId, roomName: 'Solo Game', isSoloMode: true });
+    } else {
+      const friendlyName = lastEnteredRoomName || "";
+      setRoomContext({ roomId, roomName: friendlyName, isSoloMode: false });
+    }
+    // Lobby UI renders off lobby_update; rerender once we know roomId.
+    rerenderLobby();
+  }
 }
 
 export function handleRoomJoined(data) {
   console.log('Room joined:', data);
-  // The lobby screen will be shown when we receive lobby_update
+  const roomId = data?.roomId ? String(data.roomId).toUpperCase() : null;
+  if (roomId) {
+    setRoomContext({ roomId, isSoloMode: false });
+    rerenderLobby();
+  }
 }
 
 export function handleRoomError(error) {
+  const createBtn = document.getElementById('createBtn');
+  if (createBtn && createBtn.disabled) {
+    createBtn.disabled = false;
+    createBtn.textContent = 'Create Room';
+  }
+
+  const joinBtn = document.getElementById('joinBtn');
+  if (joinBtn && joinBtn.disabled) {
+    joinBtn.disabled = false;
+    joinBtn.textContent = 'Join Room';
+  }
+
   alert(`Error: ${error.message}`);
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
 }

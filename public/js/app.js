@@ -3,7 +3,7 @@ import { initStateSync } from './network/stateSync.js';
 import { initScaler } from './utils/scaler.js';
 import { play, enable } from './systems/audioSystem.js';
 
-import { showRoomScreen, handleRoomList, handleRoomCreated, handleRoomJoined, handleRoomError } from './screens/roomScreen.js';
+import { showRoomScreen, showJoinRoomPrefilled, handleRoomList, handleRoomCreated, handleRoomJoined, handleRoomError } from './screens/roomScreen.js';
 import { showLobbyScreen } from './screens/lobbyScreen.js';
 import { showGameScreen } from './screens/gameScreen.js';
 import { showEndScreen } from './screens/endScreen.js';
@@ -19,6 +19,17 @@ export function startApp() {
 
   console.log('[App] Showing room screen...');
   showRoomScreen();
+
+  // Deep-link support: /?room=ABC123
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const room = params.get('room');
+    if (room && room.trim()) {
+      showJoinRoomPrefilled(room.trim());
+    }
+  } catch {
+    // ignore
+  }
   console.log('[App] Application started successfully');
 }
 

@@ -295,6 +295,72 @@ body {
 }
 
 /* ==========================================
+   INVITE / ROOM CODE UI
+   ========================================== */
+
+.invite-card {
+  margin: 18px 0 24px 0;
+  padding: 18px;
+  background: var(--bg-darker);
+  border-radius: 18px;
+  box-shadow: var(--shadow-inset-sm);
+  text-align: left;
+}
+
+.invite-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.invite-title h3 {
+  margin: 0;
+  font-size: 0.95em;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.invite-badge {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  font-weight: 800;
+  color: var(--text-primary);
+  background: var(--bg-card);
+  border-radius: 12px;
+  padding: 10px 12px;
+  box-shadow: var(--shadow-raised-sm);
+  user-select: all;
+}
+
+.invite-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+
+.invite-row input {
+  margin: 0;
+}
+
+.invite-row .invite-btn {
+  flex: 1 1 180px;
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: 14px;
+}
+
+.invite-hint {
+  margin: 10px 0 0 0;
+  font-size: 0.95em;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+/* ==========================================
    MODE SELECTION
    ========================================== */
 

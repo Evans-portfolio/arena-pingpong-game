@@ -3,8 +3,14 @@
  */
 
 import { send } from '../network/socketClient.js';
+import { getRoomId, getRoomName, getIsSoloMode, getInviteLink, copyToClipboard } from '../shared/roomContext.js';
 
 let currentLobbyState = null;
+
+export function rerenderLobby() {
+  if (!currentLobbyState) return;
+  renderLobby(currentLobbyState);
+}
 
 export function showLobbyScreen(msg) {
   const lobbyData = msg.payload;
@@ -19,6 +25,26 @@ export function showLobbyScreen(msg) {
 
 function renderLobby(data) {
   const lobbyDiv = document.getElementById('lobby');
+
+  const roomId = getRoomId();
+  const inviteLink = getInviteLink();
+  const roomName = getRoomName();
+  const isSoloMode = getIsSoloMode();
+
+  const inviteCard = roomId && !isSoloMode ? `
+    <div class="invite-card">
+      <div class="invite-title">
+        <h3>Room code</h3>
+        <span class="invite-badge" id="roomCodeBadge">${roomId}</span>
+      </div>
+      ${roomName ? `<p class="invite-hint">Room name: <strong>${escapeHtml(roomName)}</strong></p>` : ''}
+      <p class="invite-hint">Share this room code with friends, or copy an invite link.</p>
+      <div class="invite-row">
+        <button id="copyCodeBtn" class="menu-btn invite-btn">Copy code</button>
+        <button id="copyLinkBtn" class="menu-btn invite-btn">Copy invite link</button>
+      </div>
+    </div>
+  ` : '';
 
   const playersList = data.players.map(p => {
     const readyStatus = p.ready ? '✓ Ready' : 'Not Ready';
@@ -61,6 +87,7 @@ function renderLobby(data) {
   lobbyDiv.innerHTML = `
     <h1>Lobby</h1>
     <div id="lobbyContent">
+      ${inviteCard}
       <h2>Players (${data.players.length}/4)</h2>
       <div id="playersList">
         ${playersList}
@@ -82,6 +109,24 @@ function renderLobby(data) {
   `;
 
   // Set up event handlers
+  const copyCodeBtn = document.getElementById('copyCodeBtn');
+  if (copyCodeBtn && roomId) {
+    copyCodeBtn.onclick = async () => {
+      const ok = await copyToClipboard(roomId);
+      copyCodeBtn.textContent = ok ? 'Copied!' : 'Copy failed';
+      setTimeout(() => (copyCodeBtn.textContent = 'Copy code'), 1200);
+    };
+  }
+
+  const copyLinkBtn = document.getElementById('copyLinkBtn');
+  if (copyLinkBtn && inviteLink) {
+    copyLinkBtn.onclick = async () => {
+      const ok = await copyToClipboard(inviteLink);
+      copyLinkBtn.textContent = ok ? 'Copied!' : 'Copy failed';
+      setTimeout(() => (copyLinkBtn.textContent = 'Copy invite link'), 1200);
+    };
+  }
+
   const readyBtn = document.getElementById('readyBtn');
   if (readyBtn) {
     // Check if current player is ready
@@ -133,6 +178,15 @@ function renderLobby(data) {
       send('update_settings', { timeLimit: value });
     };
   }
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
 }
 
 function formatModeName(mode) {
